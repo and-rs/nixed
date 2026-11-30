@@ -5,6 +5,15 @@
   ...
 }:
 let
+  discordVencord = pkgs.vencord.overrideAttrs (oldAttrs: {
+    postPatch = (oldAttrs.postPatch or "") + ''
+      # Electron 43+ rounds frameless Linux windows by default.
+      substituteInPlace src/main/patcher.ts \
+        --replace-fail 'if (nativeTitleBar) {' \
+          $'options.roundedCorners = false;\n\n            if (nativeTitleBar) {'
+    '';
+  });
+
   apps = with pkgs; [
     helium-browser
     qbittorrent
@@ -18,7 +27,10 @@ let
     localsend
     oversteer
     obsidian
-    vesktop
+    (discord.override {
+      withVencord = true;
+      vencord = discordVencord;
+    })
     zathura
     spotify
   ];
