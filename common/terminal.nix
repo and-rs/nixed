@@ -2,6 +2,7 @@
 with pkgs;
 [
   inputs.agenix.packages.${stdenv.hostPlatform.system}.default
+  inputs.revdiff.packages.${stdenv.hostPlatform.system}.default
   (callPackage "${inputs.direnv-instant}/default.nix" { })
   (callPackage ../extensions/browser-theme { })
   bob-nvim
@@ -40,6 +41,7 @@ with pkgs;
   tokei
   unzip
   delta
+  difftastic
   p7zip
   yazi
   btop
