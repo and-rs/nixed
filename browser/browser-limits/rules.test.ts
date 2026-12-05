@@ -11,7 +11,7 @@ import {
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { type TestContext, test } from "node:test";
-import { atomicText } from "../../extensions/atomic-text.js";
+import { atomicText } from "../atomic-text.js";
 import {
   blockedDomains,
   browserRules,
@@ -135,21 +135,22 @@ test("extension deployment is stable, private, and idempotent", (t) => {
   const output = join(root, "extension");
   mkdirSync(source);
   writeFileSync(join(source, "manifest.json"), '{"manifest_version":3}');
-  writeFileSync(join(source, "logic.js"), "// source");
+  mkdirSync(join(source, "js"));
+  writeFileSync(join(source, "js", "logic.js"), "// source");
   const rules = validate(fixture());
   deployExtension(rules, source, output);
   const contents = () =>
     Object.fromEntries(
-      readdirSync(output).map((name) => [
-        name,
-        readFileSync(join(output, name), "utf8"),
-      ]),
+      ["manifest.json", "config.js", "rules.json", "js/logic.js"].map(
+        (name) => [name, readFileSync(join(output, name), "utf8")],
+      ),
     );
   const before = contents();
   deployExtension(rules, source, output);
   assert.deepEqual(contents(), before);
   assert.equal(statSync(output).mode & 0o777, 0o700);
   assert.equal(statSync(join(output, "config.js")).mode & 0o777, 0o600);
+  assert.equal(before["js/logic.js"], "// source");
   assert.equal(before["rules.json"], JSON.stringify(browserRules(rules)));
 });
 
@@ -201,7 +202,7 @@ test("refresh preserves reviewed search engine blocks", async () => {
 });
 
 test("late refresh failure keeps the old ciphertext", async (t) => {
-  const encrypted = join(temporary(t), "browsing.age");
+  const encrypted = join(temporary(t), "browser-limits.age");
   writeFileSync(encrypted, "previous encrypted rules");
   const commands: string[] = [];
   const downloads: string[] = [];

@@ -14,7 +14,7 @@ function notifyNavigation(details: {
   ) {
     // The tab may have closed or not yet loaded its content script.
     void chrome.tabs
-      .sendMessage(details.tabId, { type: "browsing-navigation" })
+      .sendMessage(details.tabId, { type: "browser-limits-navigation" })
       .catch(() => undefined);
   }
 }

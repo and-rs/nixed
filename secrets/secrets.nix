@@ -17,6 +17,6 @@ let
 in
 {
   "hetzner.age".publicKeys = infrastructureRecipients;
-  "browsing.age".publicKeys = infrastructureRecipients;
+  "browser-limits.age".publicKeys = infrastructureRecipients;
 }
 // fontSecrets

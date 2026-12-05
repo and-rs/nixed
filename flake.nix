@@ -120,7 +120,7 @@
       devShells.${darwinSystem}.default = mkDevShell darwinSystem;
 
       checks = nixpkgs.lib.genAttrs [ linuxSystem darwinSystem ] (system: {
-        browser-tools = nixpkgs.legacyPackages.${system}.callPackage ./extensions/build.nix { };
+        browser-tools = nixpkgs.legacyPackages.${system}.callPackage ./browser/build.nix { };
       });
 
       packages.${linuxSystem} = {

@@ -96,12 +96,12 @@ font-rekey:
     mv -- "$stage/$(basename "$file")" "$file"
   done
 
-# --- Browsing ---
+# --- Browser Limits ---
 
 browser-check:
   nix build --no-link 'path:.#checks.'$(nix eval --impure --raw --expr builtins.currentSystem)'.browser-tools'
 
-browsing-edit:
+browser-limits-edit:
   #!/usr/bin/env bash
   set -euo pipefail
   identity="${AGENIX_IDENTITY:-$HOME/.ssh/agenix}"
@@ -109,21 +109,21 @@ browsing-edit:
     identity="${AGENIX_IDENTITY:-$HOME/.ssh/agenix-darwin}"
   fi
   cd secrets
-  agenix -i "$identity" -e browsing.age
+  agenix -i "$identity" -e browser-limits.age
 
-browsing-refresh:
+browser-limits-refresh:
   #!/usr/bin/env bash
   set -euo pipefail
   identity="${AGENIX_IDENTITY:-$HOME/.ssh/agenix}"
   if [[ "$(uname -s)" == Darwin ]]; then
     identity="${AGENIX_IDENTITY:-$HOME/.ssh/agenix-darwin}"
   fi
-  keys="$(nix eval --impure --raw --expr 'builtins.concatStringsSep "\n" (import ./secrets/secrets.nix)."browsing.age".publicKeys')"
+  keys="$(nix eval --impure --raw --expr 'builtins.concatStringsSep "\n" (import ./secrets/secrets.nix)."browser-limits.age".publicKeys')"
   recipients=()
   while IFS= read -r key; do
     [[ -z "$key" ]] || recipients+=(--recipient "$key")
   done <<< "$keys"
-  bun common/browsing/rules.ts --encrypted secrets/browsing.age \
+  bun browser/browser-limits/rules.ts --encrypted secrets/browser-limits.age \
     refresh --identity "$identity" "${recipients[@]}"
 
 # --- Infrastructure ---

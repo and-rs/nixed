@@ -1,4 +1,4 @@
-const browsingLogic: typeof Browsing = {
+const browserLimitsLogic: typeof BrowserLimits = {
   redirect(url, redirects) {
     const parsed = new URL(url);
     if (!["http:", "https:"].includes(parsed.protocol)) return null;
@@ -51,4 +51,4 @@ const browsingLogic: typeof Browsing = {
     return nsfw;
   },
 };
-Object.assign(globalThis, { Browsing: browsingLogic });
+Object.assign(globalThis, { BrowserLimits: browserLimitsLogic });

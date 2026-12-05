@@ -34,6 +34,6 @@ let
 in
 {
   environment.systemPackages = [
-    (import ../../extensions/browser-theme/darwin.nix { inherit pkgs helium; })
+    (import ../../browser/browser-theme/darwin.nix { inherit pkgs helium; })
   ];
 }

@@ -4,7 +4,7 @@ with pkgs;
   inputs.agenix.packages.${stdenv.hostPlatform.system}.default
   inputs.revdiff.packages.${stdenv.hostPlatform.system}.default
   (callPackage "${inputs.direnv-instant}/default.nix" { })
-  (callPackage ../extensions/browser-theme { })
+  (callPackage ../browser/browser-theme { })
   bob-nvim
   kakoune
   chezmoi

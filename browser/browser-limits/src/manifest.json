@@ -1,11 +1,11 @@
 {
   "manifest_version": 3,
-  "name": "Browsing Boundaries",
+  "name": "Browser Limits",
   "version": "1.0.0",
   "description": "Site boundaries, redirects, and strict Reddit NSFW filtering.",
   "permissions": ["declarativeNetRequest", "webNavigation"],
   "host_permissions": ["<all_urls>"],
-  "background": { "service_worker": "background.js" },
+  "background": { "service_worker": "js/background.js" },
   "declarative_net_request": {
     "rule_resources": [
       { "id": "boundaries", "enabled": true, "path": "rules.json" }
@@ -20,7 +20,7 @@
         "*://sh.reddit.com/*"
       ],
       "run_at": "document_start",
-      "js": ["config.js", "logic.js", "content.js"],
+      "js": ["config.js", "js/logic.js", "js/content.js"],
       "css": ["filter.css"]
     }
   ],

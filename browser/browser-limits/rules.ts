@@ -4,7 +4,7 @@ import { BlockList, isIP } from "node:net";
 import { homedir } from "node:os";
 import { join } from "node:path";
 import { parseArgs } from "node:util";
-import { atomicText } from "../../extensions/atomic-text.js";
+import { atomicText } from "../atomic-text.js";
 
 type Snapshot = { domains: string[]; url?: string; updated?: string };
 type SafeSearch = {
@@ -16,13 +16,13 @@ type SafeSearch = {
 type Rules = {
   blocked_domains: string[];
   sources?: Record<string, Snapshot>;
-  redirects: BrowsingRedirect[];
+  redirects: BrowserLimitsRedirect[];
   safe_search: SafeSearch;
 };
 
 function record(value: unknown): Record<string, unknown> {
   if (!value || typeof value !== "object" || Array.isArray(value))
-    throw new Error("Expected an object in browsing rules");
+    throw new Error("Expected an object in browser limits rules");
   return value as Record<string, unknown>;
 }
 
@@ -112,11 +112,11 @@ function normalizePath(path: string) {
 export function validate(value: unknown): Rules {
   const rules = record(value);
   if (!strings(rules.blocked_domains) || !Array.isArray(rules.redirects))
-    throw new Error("Invalid browsing rules");
+    throw new Error("Invalid browser limits rules");
   if (rules.sources !== undefined) {
     for (const source of Object.values(record(rules.sources))) {
       if (!strings(record(source).domains))
-        throw new Error("Invalid browsing source domains");
+        throw new Error("Invalid browser limits source domains");
     }
   }
   const safe = record(rules.safe_search);
@@ -198,7 +198,9 @@ export function validate(value: unknown): Rules {
 }
 
 export function dnsConfig(rules: Rules) {
-  const lines = ["# Generated from encrypted browsing rules; do not edit."];
+  const lines = [
+    "# Generated from encrypted browser limits rules; do not edit.",
+  ];
   // Empty addresses return NXDOMAIN for subdomains and AAAA queries too.
   lines.push(...blockedDomains(rules).map((host) => `local=/${host}/`));
   const safe = rules.safe_search;
@@ -256,14 +258,23 @@ export function deployExtension(rules: Rules, source: string, output: string) {
   // Keep the deployment path stable so Chromium keeps the extension identity.
   const manifest = readFileSync(join(source, "manifest.json"));
   mkdirSync(output, { recursive: true, mode: 0o700 });
-  for (const name of readdirSync(source)) {
-    if (name !== "manifest.json")
-      atomicText(join(output, name), readFileSync(join(source, name)));
+  function copyAssets(directory: string) {
+    for (const entry of readdirSync(join(source, directory), {
+      withFileTypes: true,
+    })) {
+      const name = join(directory, entry.name);
+      if (name === "manifest.json") continue;
+      if (entry.isDirectory()) copyAssets(name);
+      else if (entry.isFile())
+        atomicText(join(output, name), readFileSync(join(source, name)));
+      else throw new Error(`Unsupported extension asset: ${name}`);
+    }
   }
+  copyAssets("");
   atomicText(join(output, "rules.json"), JSON.stringify(browserRules(rules)));
   atomicText(
     join(output, "config.js"),
-    `globalThis.browsingConfig = ${JSON.stringify({ redirects: rules.redirects })};\n`,
+    `globalThis.browserLimitsConfig = ${JSON.stringify({ redirects: rules.redirects })};\n`,
   );
   // Publish the manifest after its scripts and generated rules are available.
   atomicText(join(output, "manifest.json"), manifest);
@@ -316,7 +327,7 @@ async function safeAddresses(request: RequestSource, host: string) {
 export async function refresh(rules: Rules, request: RequestSource) {
   // Fetch snapshots only through the explicit refresh command.
   const updated = new Date().toISOString().slice(0, 10);
-  const headers = { "User-Agent": "browsing-rules/1.0" };
+  const headers = { "User-Agent": "browser-limits-rules/1.0" };
   const engines = (await download(request, searchSource, headers))
     .split(/\r?\n/)
     .map((line) => line.trim())
@@ -388,7 +399,7 @@ export async function main(
   });
   if (values.help) {
     console.log(
-      "Usage: browsing-rules --encrypted PATH --extension-source PATH dns|extension|refresh [--identity PATH] [--output PATH] [--recipient KEY]",
+      "Usage: browser-limits-rules --encrypted PATH --extension-source PATH dns|extension|refresh [--identity PATH] [--output PATH] [--recipient KEY]",
     );
     return;
   }
@@ -432,7 +443,7 @@ export async function main(
     if (!source) throw new Error("extension requires --extension-source");
     let root = process.env.XDG_DATA_HOME ?? join(homedir(), ".local/share");
     if (darwin) root = join(homedir(), "Library/Application Support");
-    const output = values.output ?? join(root, "browsing/extension");
+    const output = values.output ?? join(root, "browser-limits/extension");
     deployExtension(rules, source, output);
     console.log(output);
   }
@@ -444,7 +455,7 @@ if (import.meta.main) {
   } catch (error) {
     let message = String(error);
     if (error instanceof Error) message = error.message;
-    console.error(`browsing-rules: ${message}`);
+    console.error(`browser-limits-rules: ${message}`);
     process.exitCode = 1;
   }
 }

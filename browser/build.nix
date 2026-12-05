@@ -37,7 +37,6 @@ stdenvNoCC.mkDerivation {
       ../biome.json
       ../tsconfig.browser.json
       ./.
-      ../common/browsing
     ];
   };
   nativeBuildInputs = [
@@ -55,15 +54,19 @@ stdenvNoCC.mkDerivation {
     )}
 
     biome ci .
-    for extension in browsing page-navigation tab-search; do
-      source="extensions/$extension/src"
-      if [ -n "$(find "$source" \( -name '*.js' -o -name '*.mjs' -o -name '*.cjs' \) -print -quit)" ]; then
-        echo "Use TypeScript for extension scripts in $source" >&2
-        exit 1
-      fi
-      mkdir -p "build/extensions/$extension/src"
-      cp -R "$source/." "build/extensions/$extension/src/"
-      find "build/extensions/$extension/src" -name '*.ts' -delete
+    if [ -n "$(find browser \( -name '*.js' -o -name '*.mjs' -o -name '*.cjs' \) -print -quit)" ]; then
+      echo "Use TypeScript for browser scripts and tests" >&2
+      exit 1
+    fi
+    for source in browser/*/src; do
+      test -d "$source"
+      extension="$(basename "$(dirname "$source")")"
+      test -f "$source/manifest.json"
+      test -d "$source/js"
+      test -f "browser/$extension/$extension.test.ts"
+      mkdir -p "build/browser/$extension/src"
+      cp -R "$source/." "build/browser/$extension/src/"
+      find "build/browser/$extension/src" -name '*.ts' -delete
     done
     tsc -p tsconfig.browser.json --outDir build
     runHook postBuild
@@ -76,15 +79,16 @@ stdenvNoCC.mkDerivation {
   '';
   installPhase = ''
     runHook preInstall
-    mkdir -p "$out/extensions" "$out/common/browsing"
-    for extension in browsing page-navigation tab-search; do
-      mkdir -p "$out/extensions/$extension"
-      cp -R "build/extensions/$extension/src" "$out/extensions/$extension/"
+    mkdir -p "$out/browser"
+    for source in browser/*/src; do
+      extension="$(basename "$(dirname "$source")")"
+      mkdir -p "$out/browser/$extension"
+      cp -R "build/browser/$extension/src" "$out/browser/$extension/"
     done
-    mkdir -p "$out/extensions/browser-theme"
-    cp build/extensions/browser-theme/browser-theme.js "$out/extensions/browser-theme/"
-    cp build/extensions/atomic-text.js "$out/extensions/"
-    cp build/common/browsing/rules.js "$out/common/browsing/"
+    mkdir -p "$out/browser/browser-theme"
+    cp build/browser/browser-theme/browser-theme.js "$out/browser/browser-theme/"
+    cp build/browser/atomic-text.js "$out/browser/"
+    cp build/browser/browser-limits/rules.js "$out/browser/browser-limits/"
     runHook postInstall
   '';
 }

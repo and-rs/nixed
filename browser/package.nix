@@ -15,7 +15,7 @@ stdenvNoCC.mkDerivation {
   installPhase = ''
     runHook preInstall
     mkdir -p "$out/share/${name}"
-    cp -R ${browser}/extensions/${name}/src/. "$out/share/${name}/"
+    cp -R ${browser}/browser/${name}/src/. "$out/share/${name}/"
     runHook postInstall
   '';
 }

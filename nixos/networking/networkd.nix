@@ -5,26 +5,26 @@
   ...
 }:
 let
-  browsing = pkgs.callPackage ../../common/browsing { };
+  browserLimits = pkgs.callPackage ../../browser/browser-limits { };
   identity = "${config.users.users.and-rs.home}/.ssh/agenix";
 in
 {
-  environment.systemPackages = [ browsing ];
-  systemd.services.dnsmasq.restartTriggers = [ browsing ];
+  environment.systemPackages = [ browserLimits ];
+  systemd.services.dnsmasq.restartTriggers = [ browserLimits ];
 
-  systemd.services.browsing-rules = {
-    description = "Decrypt and compile browsing DNS boundaries";
+  systemd.services.browser-limits-rules = {
+    description = "Decrypt and compile browser limits DNS rules";
     before = [ "dnsmasq.service" ];
     requiredBy = [ "dnsmasq.service" ];
     partOf = [ "dnsmasq.service" ];
-    restartTriggers = [ ../../secrets/browsing.age ];
+    restartTriggers = [ ../../secrets/browser-limits.age ];
     serviceConfig = {
       Type = "oneshot";
       RemainAfterExit = true;
-      StateDirectory = "browsing";
+      StateDirectory = "browser-limits";
       StateDirectoryMode = "0700";
       UMask = "0077";
-      ExecStart = "${browsing}/bin/browsing-rules dns --identity ${lib.escapeShellArg identity} --output /var/lib/browsing/dnsmasq.conf";
+      ExecStart = "${browserLimits}/bin/browser-limits-rules dns --identity ${lib.escapeShellArg identity} --output /var/lib/browser-limits/dnsmasq.conf";
     };
   };
 
@@ -42,7 +42,7 @@ in
         bind-interfaces = true;
         server = [ "1.1.1.3" ];
         no-resolv = true;
-        conf-file = "/var/lib/browsing/dnsmasq.conf";
+        conf-file = "/var/lib/browser-limits/dnsmasq.conf";
         cache-size = 1000;
       };
     };

@@ -1,6 +1,6 @@
 { pkgs }:
 let
-  theme = pkgs.callPackage ../extensions/browser-theme { };
+  theme = pkgs.callPackage ../browser/browser-theme { };
 in
 pkgs.symlinkJoin {
   name = "google-chrome-host-integrated";

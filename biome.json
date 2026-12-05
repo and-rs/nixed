@@ -9,16 +9,20 @@
     "includes": [
       "biome.json",
       "tsconfig.browser.json",
-      "extensions/**/*.ts",
-      "extensions/**/manifest.json",
-      "common/browsing/*.ts"
+      "browser/**/*.ts",
+      "browser/**/manifest.json"
     ]
   },
   "overrides": [
     {
-      "includes": ["extensions/**/src/**/*.ts"],
+      "includes": ["browser/**/src/**/*.ts"],
       "javascript": {
-        "globals": ["chrome", "Browsing", "browsingConfig", "PageNavigation"]
+        "globals": [
+          "chrome",
+          "BrowserLimits",
+          "browserLimitsConfig",
+          "PageNavigation"
+        ]
       }
     }
   ],

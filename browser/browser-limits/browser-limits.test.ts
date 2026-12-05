@@ -5,7 +5,7 @@ import { test } from "node:test";
 import { createContext, runInContext } from "node:vm";
 
 const source = (name: string) =>
-  readFileSync(join(import.meta.dirname, "src", name), "utf8");
+  readFileSync(join(import.meta.dirname, "src", "js", name), "utf8");
 const redirect = {
   hosts: ["reddit.com", "www.reddit.com"],
   paths: ["/", "/r/popular"],
@@ -14,7 +14,7 @@ const redirect = {
 const redirects = [redirect];
 const context = createContext({ URL });
 runInContext(source("logic.js"), context);
-const logic = context.Browsing as typeof Browsing;
+const logic = context.BrowserLimits as typeof BrowserLimits;
 
 test("redirects cover root queries and popular without catching useful pages", () => {
   for (const url of [
@@ -120,8 +120,8 @@ test("worker only relays top-level Reddit navigation to the content script", asy
     });
   }
   assert.deepEqual(messages, [
-    { tabId: 42, type: "browsing-navigation" },
-    { tabId: 42, type: "browsing-navigation" },
+    { tabId: 42, type: "browser-limits-navigation" },
+    { tabId: 42, type: "browser-limits-navigation" },
   ]);
   await flush();
 });
@@ -176,7 +176,7 @@ function page({
     AbortController,
     setTimeout,
     clearTimeout,
-    browsingConfig: { redirects },
+    browserLimitsConfig: { redirects },
     chrome: {
       runtime: {
         getURL: (name: string) => `chrome-extension://boundaries/${name}`,
@@ -216,7 +216,7 @@ function page({
     navigations,
     location,
     mutate: notifyMutation,
-    message: () => notifyMessage({ type: "browsing-navigation" }),
+    message: () => notifyMessage({ type: "browser-limits-navigation" }),
     attachRoot() {
       document.documentElement = root;
       notifyMutation();
@@ -241,18 +241,18 @@ test("direct NSFW community blocks without a reveal action", async () => {
     url: "https://www.reddit.com/r/example/",
     metadata: { data: { over18: true } },
   });
-  assert.equal(current.attributes.has("data-browsing-ready"), false);
+  assert.equal(current.attributes.has("data-browser-limits-ready"), false);
   await flush();
   assert.deepEqual(current.navigations, [
     "chrome-extension://boundaries/blocked.html",
   ]);
-  assert.equal(current.attributes.has("data-browsing-ready"), false);
+  assert.equal(current.attributes.has("data-browser-limits-ready"), false);
 });
 
 test("verified safe community becomes visible", async () => {
   const current = page({ url: "https://www.reddit.com/r/example/" });
   await flush();
-  assert.equal(current.attributes.has("data-browsing-ready"), true);
+  assert.equal(current.attributes.has("data-browser-limits-ready"), true);
   assert.deepEqual(current.navigations, []);
 });
 
@@ -262,12 +262,12 @@ test("late document roots stay hidden until verification completes", async () =>
     rootPresent: false,
   });
   current.attachRoot();
-  assert.equal(current.attributes.has("data-browsing-ready"), false);
+  assert.equal(current.attributes.has("data-browser-limits-ready"), false);
   await flush();
-  assert.equal(current.attributes.has("data-browsing-ready"), true);
+  assert.equal(current.attributes.has("data-browser-limits-ready"), true);
   const feed = page({ rootPresent: false });
   feed.attachRoot();
-  assert.equal(feed.attributes.has("data-browsing-ready"), true);
+  assert.equal(feed.attributes.has("data-browser-limits-ready"), true);
 });
 
 test("metadata failure and malformed responses fail closed", async () => {
@@ -280,7 +280,7 @@ test("metadata failure and malformed responses fail closed", async () => {
     assert.deepEqual(current.navigations, [
       "chrome-extension://boundaries/blocked.html",
     ]);
-    assert.equal(current.attributes.has("data-browsing-ready"), false);
+    assert.equal(current.attributes.has("data-browser-limits-ready"), false);
   }
 });
 
@@ -296,7 +296,7 @@ test("SPA navigation redirects home and checks newly visited communities", async
   home.location.href = "https://www.reddit.com/?feed=home";
   home.message();
   assert.deepEqual(home.navigations, [redirect.to]);
-  assert.equal(home.attributes.has("data-browsing-ready"), false);
+  assert.equal(home.attributes.has("data-browser-limits-ready"), false);
   const community = page({ metadata: { data: { over18: true } } });
   community.location.href = "https://www.reddit.com/r/example/";
   community.message();
@@ -315,12 +315,20 @@ test("stale metadata cannot block a subsequent safe navigation", async () => {
   current.message();
   await flush();
   assert.deepEqual(current.navigations, []);
-  assert.equal(current.attributes.has("data-browsing-ready"), true);
+  assert.equal(current.attributes.has("data-browser-limits-ready"), true);
 });
 
 test("manifest exposes no action, options, or reveal controls", () => {
-  const manifest = JSON.parse(source("manifest.json"));
+  const manifest = JSON.parse(
+    readFileSync(join(import.meta.dirname, "src", "manifest.json"), "utf8"),
+  );
   assert.equal(manifest.action, undefined);
   assert.equal(manifest.options_ui, undefined);
   assert.equal(manifest.options_page, undefined);
+  assert.equal(manifest.background.service_worker, "js/background.js");
+  assert.deepEqual(manifest.content_scripts[0].js, [
+    "config.js",
+    "js/logic.js",
+    "js/content.js",
+  ]);
 });

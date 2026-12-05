@@ -25,7 +25,10 @@
 
   function setReady(value: boolean) {
     ready = value;
-    document.documentElement?.toggleAttribute("data-browsing-ready", value);
+    document.documentElement?.toggleAttribute(
+      "data-browser-limits-ready",
+      value,
+    );
   }
 
   function block() {
@@ -40,13 +43,13 @@
     if (url === lastURL) return;
     lastURL = url;
     const current = ++generation;
-    const target = Browsing.redirect(url, browsingConfig.redirects);
+    const target = BrowserLimits.redirect(url, browserLimitsConfig.redirects);
     if (target) {
       setReady(false);
       location.replace(target);
       return;
     }
-    const metadata = Browsing.metadataURL(url);
+    const metadata = BrowserLimits.metadataURL(url);
     if (!metadata) {
       setReady(true);
       return;
@@ -60,7 +63,7 @@
         signal: controller.signal,
       });
       if (!response.ok) throw new Error("Unable to verify Reddit page");
-      const nsfw = Browsing.nsfwMetadata(await response.json());
+      const nsfw = BrowserLimits.nsfwMetadata(await response.json());
       if (current !== generation || location.href !== url) return;
       if (nsfw) block();
       else if (!blocked) setReady(true);
@@ -110,7 +113,7 @@
     ],
   });
   chrome.runtime.onMessage.addListener((message) => {
-    if (message.type === "browsing-navigation") filter();
+    if (message.type === "browser-limits-navigation") filter();
   });
   addEventListener("popstate", filter);
   addEventListener("pageshow", filter);

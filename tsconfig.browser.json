@@ -15,5 +15,5 @@
     "skipLibCheck": true,
     "rootDir": "."
   },
-  "include": ["extensions/**/*.ts", "common/browsing/*.ts"]
+  "include": ["browser/**/*.ts"]
 }

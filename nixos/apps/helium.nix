@@ -15,15 +15,15 @@ let
     hash = "sha256-8JDIESU/1ovH64lLmCoL4iHRcB937UtT9hRkma+LrgQ=";
   };
 
-  theme = callPackage ../../extensions/browser-theme { };
-  tabSearch = callPackage ../../extensions/tab-search { };
-  pageNavigation = callPackage ../../extensions/page-navigation { };
-  browsing = callPackage ../../common/browsing { };
+  theme = callPackage ../../browser/browser-theme { };
+  tabSearch = callPackage ../../browser/tab-search { };
+  pageNavigation = callPackage ../../browser/page-navigation { };
+  browserLimits = callPackage ../../browser/browser-limits { };
   unwrapped = appimageTools.wrapType2 {
     inherit pname version src;
   };
   helium = writeShellScriptBin "helium-browser" ''
-    boundaries="$(${browsing}/bin/browsing-rules extension)" || exit 1
+    boundaries="$(${browserLimits}/bin/browser-limits-rules extension)" || exit 1
     exec ${theme}/bin/browser-theme launch -- ${unwrapped}/bin/helium-browser --load-extension=${tabSearch}/share/tab-search,${pageNavigation}/share/page-navigation,"$boundaries" "$@"
   '';
 
