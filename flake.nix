@@ -119,6 +119,10 @@
       };
       devShells.${darwinSystem}.default = mkDevShell darwinSystem;
 
+      checks = nixpkgs.lib.genAttrs [ linuxSystem darwinSystem ] (system: {
+        browser-tools = nixpkgs.legacyPackages.${system}.callPackage ./extensions/build.nix { };
+      });
+
       packages.${linuxSystem} = {
         amane = self.nixosConfigurations.default.pkgs.amane;
         amane_amadeus = amadeusPkgs.amane;

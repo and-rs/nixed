@@ -1,29 +1,21 @@
 {
-  lib,
   stdenvNoCC,
-  nodejs,
+  callPackage,
   name,
   version,
-  src,
 }:
 let
-  testName = lib.replaceStrings [ "-" ] [ "_" ] name;
+  browser = callPackage ./build.nix { };
 in
 stdenvNoCC.mkDerivation {
   pname = "${name}-extension";
-  inherit version src;
-  nativeBuildInputs = [ nodejs ];
+  inherit version;
+  dontUnpack = true;
   dontBuild = true;
-  doCheck = true;
-  checkPhase = ''
-    runHook preCheck
-    node --test test_${testName}.cjs
-    runHook postCheck
-  '';
   installPhase = ''
     runHook preInstall
     mkdir -p "$out/share/${name}"
-    cp -r src/. "$out/share/${name}/"
+    cp -R ${browser}/extensions/${name}/src/. "$out/share/${name}/"
     runHook postInstall
   '';
 }

@@ -1,48 +1,27 @@
 {
   lib,
-  stdenvNoCC,
-  python3,
-  nodejs,
+  runCommand,
+  callPackage,
+  bun,
   age,
   dnsmasq,
   makeWrapper,
 }:
 let
-  extension = lib.cleanSource ../../extensions/browsing;
+  browser = callPackage ../../extensions/build.nix { };
 in
-stdenvNoCC.mkDerivation {
-  pname = "browsing-rules";
-  version = "1.0.0";
-  src = lib.cleanSourceWith {
-    src = ./.;
-    filter = path: _: baseNameOf path != "__pycache__";
-  };
-  nativeBuildInputs = [
-    python3
-    nodejs
-    makeWrapper
-  ];
-  dontBuild = true;
-  doCheck = true;
-  checkPhase = ''
-    runHook preCheck
-    python3 -m unittest discover -s . -p 'test_*.py'
-    node --test ${extension}/test_browsing.cjs
-    runHook postCheck
-  '';
-  installPhase = ''
-    runHook preInstall
-    mkdir -p "$out/share/browsing/extension" "$out/bin"
-    cp rules.py "$out/share/browsing/"
-    cp ${extension}/src/* "$out/share/browsing/extension/"
-    makeWrapper ${python3}/bin/python3 "$out/bin/browsing-rules" \
-      --add-flags "$out/share/browsing/rules.py --encrypted ${../../secrets/browsing.age} --extension-source $out/share/browsing/extension" \
-      --prefix PATH : ${
-        lib.makeBinPath [
-          age
-          dnsmasq
-        ]
-      }
-    runHook postInstall
-  '';
-}
+runCommand "browsing-rules" { nativeBuildInputs = [ makeWrapper ]; } ''
+  mkdir -p "$out/share/browser-tools/common/browsing" "$out/share/browser-tools/extensions"
+  cp ${browser}/common/browsing/rules.js "$out/share/browser-tools/common/browsing/"
+  cp ${browser}/extensions/atomic-text.js "$out/share/browser-tools/extensions/"
+  cp -R ${browser}/extensions/browsing/src "$out/share/browser-tools/extension"
+  makeWrapper ${bun}/bin/bun "$out/bin/browsing-rules" \
+    --add-flags "$out/share/browser-tools/common/browsing/rules.js" \
+    --add-flags "--encrypted ${../../secrets/browsing.age} --extension-source $out/share/browser-tools/extension" \
+    --prefix PATH : ${
+      lib.makeBinPath [
+        age
+        dnsmasq
+      ]
+    }
+''

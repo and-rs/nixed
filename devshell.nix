@@ -42,5 +42,6 @@ pkgs.mkShell {
     zip
     shellcheck
     python3
+    bun
   ];
 }

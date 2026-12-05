@@ -98,6 +98,9 @@ font-rekey:
 
 # --- Browsing ---
 
+browser-check:
+  nix build --no-link 'path:.#checks.'$(nix eval --impure --raw --expr builtins.currentSystem)'.browser-tools'
+
 browsing-edit:
   #!/usr/bin/env bash
   set -euo pipefail
@@ -120,8 +123,7 @@ browsing-refresh:
   while IFS= read -r key; do
     [[ -z "$key" ]] || recipients+=(--recipient "$key")
   done <<< "$keys"
-  python3 common/browsing/rules.py \
-    --encrypted secrets/browsing.age --extension-source extensions/browsing/src \
+  bun common/browsing/rules.ts --encrypted secrets/browsing.age \
     refresh --identity "$identity" "${recipients[@]}"
 
 # --- Infrastructure ---
