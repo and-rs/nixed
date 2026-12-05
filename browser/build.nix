@@ -58,9 +58,11 @@ stdenvNoCC.mkDerivation {
       echo "Use TypeScript for browser scripts and tests" >&2
       exit 1
     fi
-    for source in browser/*/src; do
+    for directory in browser/*/; do
+      extension="$(basename "$directory")"
+      if [ "$extension" = browser-theme ]; then continue; fi
+      source="$directory/src"
       test -d "$source"
-      extension="$(basename "$(dirname "$source")")"
       test -f "$source/manifest.json"
       test -d "$source/js"
       test -f "browser/$extension/$extension.test.ts"
@@ -80,8 +82,9 @@ stdenvNoCC.mkDerivation {
   installPhase = ''
     runHook preInstall
     mkdir -p "$out/browser"
-    for source in browser/*/src; do
-      extension="$(basename "$(dirname "$source")")"
+    for directory in browser/*/; do
+      extension="$(basename "$directory")"
+      if [ "$extension" = browser-theme ]; then continue; fi
       mkdir -p "$out/browser/$extension"
       cp -R "build/browser/$extension/src" "$out/browser/$extension/"
     done

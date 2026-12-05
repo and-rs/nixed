@@ -2,14 +2,14 @@
   stdenvNoCC,
   callPackage,
   name,
-  version,
 }:
 let
   browser = callPackage ./build.nix { };
+  manifest = builtins.fromJSON (builtins.readFile (./. + "/${name}/src/manifest.json"));
 in
 stdenvNoCC.mkDerivation {
   pname = "${name}-extension";
-  inherit version;
+  inherit (manifest) version;
   dontUnpack = true;
   dontBuild = true;
   installPhase = ''
