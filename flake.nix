@@ -65,6 +65,9 @@
         yt-dlp = stable.legacyPackages.${final.stdenv.hostPlatform.system}.yt-dlp;
         corepack = stable.legacyPackages.${final.stdenv.hostPlatform.system}.corepack;
         bob-nvim = final.callPackage ./common/bob.nix { inherit (prev) bob-nvim; };
+        polkit-gnome-agent = final.writeShellScriptBin "polkit-gnome-agent" ''
+          exec ${final.polkit_gnome}/libexec/polkit-gnome-authentication-agent-1 "$@"
+        '';
       };
 
       packagesOverlayNixos = final: prev: {

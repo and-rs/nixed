@@ -20,6 +20,7 @@ in
   services.dbus.implementation = "broker";
   services.gnome.tinysparql.enable = true;
   services.gnome.localsearch.enable = true;
+  security.polkit.enablePkexecWrapper = true;
 
   xdg.portal = {
     enable = true;
@@ -71,6 +72,7 @@ in
 
     xwayland-satellite
     gpu-screen-recorder
+    polkit-gnome-agent
     wl-clipboard
     xwayland
     upower
