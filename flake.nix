@@ -65,9 +65,24 @@
         yt-dlp = stable.legacyPackages.${final.stdenv.hostPlatform.system}.yt-dlp;
         corepack = stable.legacyPackages.${final.stdenv.hostPlatform.system}.corepack;
         bob-nvim = final.callPackage ./common/bob.nix { inherit (prev) bob-nvim; };
-        polkit-gnome-agent = final.writeShellScriptBin "polkit-gnome-agent" ''
-          exec ${final.polkit_gnome}/libexec/polkit-gnome-authentication-agent-1 "$@"
-        '';
+        hyprpolkit-agent =
+          let
+            toolkit = prev.hyprtoolkit.overrideAttrs (_: {
+              version = "0.7.0";
+              src = final.fetchFromGitHub {
+                owner = "hyprwm";
+                repo = "hyprtoolkit";
+                tag = "v0.7.0";
+                hash = "sha256-8gcXtO1YwjFBT0c0dBPlcd5+JugonvKPruKnUzP4zHQ=";
+              };
+            });
+            agent = (prev.hyprpolkitagent.override { hyprtoolkit = toolkit; }).overrideAttrs (old: {
+              buildInputs = old.buildInputs ++ [ final.libglvnd ];
+            });
+          in
+          final.writeShellScriptBin "hyprpolkit-agent" ''
+            exec ${agent}/libexec/hyprpolkitagent "$@"
+          '';
       };
 
       packagesOverlayNixos = final: prev: {

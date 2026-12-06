@@ -72,7 +72,7 @@ in
 
     xwayland-satellite
     gpu-screen-recorder
-    polkit-gnome-agent
+    hyprpolkit-agent
     wl-clipboard
     xwayland
     upower

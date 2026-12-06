@@ -27,7 +27,7 @@ pkgs.symlinkJoin {
     pkgs.terraform
 
     pkgs.gpu-screen-recorder
-    pkgs.polkit-gnome-agent
+    pkgs.hyprpolkit-agent
     pkgs.ffmpeg
     pkgs.slurp
     pkgs.mpv
