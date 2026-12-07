@@ -11,6 +11,7 @@ pkgs.symlinkJoin {
     rm -f "$out/bin/google-chrome-stable"
 
     makeWrapper ${theme}/bin/browser-theme "$out/bin/google-chrome-stable" \
+      --add-flags '--tab-search-id-file /usr/share/google-chrome/extensions/nixed/tab-search.id' \
       --add-flags 'launch --browser chrome -- ${pkgs.google-chrome}/bin/google-chrome-stable' \
       --suffix PATH : ${
         pkgs.lib.makeBinPath [

@@ -45,6 +45,7 @@ pkgs.symlinkJoin {
     pkgs.playerctl
     pkgs.pwvucontrol
     hostIntegratedGoogleChrome
+    (pkgs.callPackage ./chrome-extensions.nix { })
     pkgs.inter
     pkgs.xwayland-satellite
     pkgs.xdg-desktop-portal-gnome

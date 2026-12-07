@@ -58,7 +58,7 @@ function fixture(t: TestContext) {
   writeFileSync(browser, "process.exit(17);");
   const readPrefs = () =>
     JSON.parse(readFileSync(preferences, "utf8")) as Preferences;
-  const launch = () =>
+  const launch = (...flags: string[]) =>
     spawnSync(
       process.execPath,
       [
@@ -66,6 +66,7 @@ function fixture(t: TestContext) {
         join(import.meta.dirname, "browser-theme.js"),
         "--tab-search-manifest",
         manifest,
+        ...flags,
         "launch",
         "--",
         process.execPath,
@@ -172,6 +173,21 @@ test("launch uses a secure registration without rewriting it", (t) => {
   assert.equal(updated.extensions?.commands?.[platformKey()]?.extension, id);
   assert.equal(updated.extensions?.settings, undefined);
   assert.equal(readFileSync(secure, "utf8"), original);
+});
+
+test("launch uses the installed signed extension ID when supplied", (t) => {
+  const { root, preferences, prefs, launch, readPrefs } = fixture(t);
+  const signedId = "abcdefghijklmnopabcdefghijklmnop";
+  const idFile = join(root, "tab-search.id");
+  writeFileSync(idFile, `${signedId}\n`);
+  Object.assign(prefs.extensions.settings, { [signedId]: {} });
+  writeFileSync(preferences, JSON.stringify(prefs));
+
+  assert.equal(launch("--tab-search-id-file", idFile).status, 17);
+  assert.equal(
+    readPrefs().extensions?.commands?.[platformKey()]?.extension,
+    signedId,
+  );
 });
 
 test("a dangling Chromium lock leaves preferences untouched", (t) => {
