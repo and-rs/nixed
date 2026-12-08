@@ -27,7 +27,7 @@ pkgs.symlinkJoin {
     pkgs.terraform
 
     pkgs.gpu-screen-recorder
-    pkgs.hyprpolkit-agent
+    pkgs.polkitz
     pkgs.ffmpeg
     pkgs.slurp
     pkgs.mpv
@@ -47,6 +47,7 @@ pkgs.symlinkJoin {
     hostIntegratedGoogleChrome
     (pkgs.callPackage ./chrome-extensions.nix { })
     pkgs.inter
+    pkgs.mactahoe-gtk-theme
     pkgs.xwayland-satellite
     pkgs.xdg-desktop-portal-gnome
     pkgs.xdg-desktop-portal-gtk

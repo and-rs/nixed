@@ -10,25 +10,16 @@
     papirus-icon-theme
     papirus-folders
 
-    (colloid-gtk-theme.override {
-      colorVariants = [ "dark" ];
-      themeVariants = [ "grey" ];
-      tweaks = [ "black" ];
-    })
+    mactahoe-gtk-theme
   ];
 
   xresources.extraConfig = "Xft.dpi: 196";
-  home.sessionVariables.GTK_THEME = "Colloid-Grey-Dark";
-
   gtk.gtk4.theme = null;
   gtk = {
     enable = true;
     font = {
       name = "SF Pro";
       size = 10;
-    };
-    theme = {
-      name = "Colloid-Grey-Dark";
     };
     iconTheme = {
       name = "Papirus-Dark";

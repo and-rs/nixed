@@ -4,6 +4,7 @@
   inputs = {
     obs-rev.url = "github:nixos/nixpkgs/2fc6539b481e1d2569f25f8799236694180c0993";
     nixpkgs.url = "github:nixos/nixpkgs/nixos-unstable";
+    polkitz.url = "github:and-rs/polkitz";
     stable.url = "github:nixos/nixpkgs/nixos-25.11";
     revdiff = {
       url = "github:umputun/revdiff";
@@ -61,27 +62,27 @@
       amaneSource = /. + builtins.unsafeDiscardStringContext "${inputs.dotfiles}/dot_config/amane";
 
       packagesOverlayShared = final: prev: {
+        polkitz = inputs.polkitz.packages.${final.stdenv.hostPlatform.system}.default;
         tmux = stable.legacyPackages.${final.stdenv.hostPlatform.system}.tmux;
         yt-dlp = stable.legacyPackages.${final.stdenv.hostPlatform.system}.yt-dlp;
         corepack = stable.legacyPackages.${final.stdenv.hostPlatform.system}.corepack;
         bob-nvim = final.callPackage ./common/bob.nix { inherit (prev) bob-nvim; };
-        hyprpolkit-agent =
+        mactahoe-gtk-theme =
           let
-            toolkit = prev.hyprtoolkit.overrideAttrs (_: {
-              version = "0.7.0";
-              src = final.fetchFromGitHub {
-                owner = "hyprwm";
-                repo = "hyprtoolkit";
-                tag = "v0.7.0";
-                hash = "sha256-8gcXtO1YwjFBT0c0dBPlcd5+JugonvKPruKnUzP4zHQ=";
-              };
-            });
-            agent = (prev.hyprpolkitagent.override { hyprtoolkit = toolkit; }).overrideAttrs (old: {
-              buildInputs = old.buildInputs ++ [ final.libglvnd ];
-            });
+            release = "https://raw.githubusercontent.com/vinceliuice/MacTahoe-gtk-theme/2026-09-10/release";
+            light = final.fetchurl {
+              url = "${release}/MacTahoe-Light-solid.tar.xz";
+              hash = "sha256-tz8apoq0V68X3927VzJBdYMw68a19xtDRH0bwjamw4A=";
+            };
+            dark = final.fetchurl {
+              url = "${release}/MacTahoe-Dark-solid.tar.xz";
+              hash = "sha256-udXwi1dr+t2smbbMgEIek/Z6t1xu3fJYWHSDwRCgiL4=";
+            };
           in
-          final.writeShellScriptBin "hyprpolkit-agent" ''
-            exec ${agent}/libexec/hyprpolkitagent "$@"
+          final.runCommand "mactahoe-gtk-theme-2026-09-10" { } ''
+            mkdir -p "$out/share/themes"
+            tar -xf ${light} -C "$out/share/themes"
+            tar -xf ${dark} -C "$out/share/themes"
           '';
       };
 
