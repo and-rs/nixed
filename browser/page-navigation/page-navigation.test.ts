@@ -985,7 +985,7 @@ test("scrolling stops on lost focus, hidden pages, editable focus, hints, or tar
     (page) =>
       page.emit("focusin", { composedPath: () => [{ closest: () => true }] }),
     (page) => page.key("s"),
-    (page) => page.key("c", "keydown", { ctrlKey: true }),
+    (page) => page.key("V", "keydown", { shiftKey: true }),
     (page) => {
       page.document.scrollingElement.isConnected = false;
       page.advance(10);
@@ -1024,11 +1024,12 @@ test("scroll hints select without clicking, cancel without changing selection, a
   const hints = () =>
     page.shadow.querySelectorAll(".hint").map((hint) => hint.textContent);
   const outline = () => page.shadow.querySelectorAll(".scroll-target");
-  const openScrollHints = () => page.key("c", "keydown", { ctrlKey: true });
+  const openScrollHints = () => page.key("V", "keydown", { shiftKey: true });
   assert.equal(
-    page.key("C", "keydown", { shiftKey: true }).prevented,
+    page.key("c", "keydown", { ctrlKey: true }).prevented,
     undefined,
   );
+  assert.equal(page.key("v").prevented, undefined);
   assert.deepEqual(hints(), []);
   assert.equal(openScrollHints().prevented, true);
   assert.deepEqual(hints(), ["A", "S"]);
@@ -1072,7 +1073,7 @@ test("scroll hints select without clicking, cancel without changing selection, a
   assert.ok(scrollDelta(page.movements.at(-1)) < 0);
 });
 
-test("Ctrl+C opens scroll hints and moves focus out of an editor without delaying scrolling", () => {
+test("Shift+V allows typing in editors and selecting a scroll hint restores scroll focus", () => {
   for (const useNestedTarget of [false, true]) {
     const page = shadowPage();
     const { document } = page;
@@ -1090,9 +1091,6 @@ test("Ctrl+C opens scroll hints and moves focus out of an editor without delayin
       target.clientHeight = 100;
       target.scrollBy = (options) => movements.push(options);
       body.append(target);
-      page.key("c", "keydown", { ctrlKey: true });
-      assert.equal(hints().length, 2);
-      page.key("s");
     }
     const input = page.element("input");
     body.append(input);
@@ -1113,12 +1111,24 @@ test("Ctrl+C opens scroll hints and moves focus out of an editor without delayin
     const focused = { composedPath: () => [document.activeElement, document] };
     assert.equal(
       page.key("c", "keydown", { ctrlKey: true, ...focused }).prevented,
-      true,
+      undefined,
     );
-    assert.equal(document.activeElement, target);
-    assert.equal(hints().length, 1 + Number(useNestedTarget));
-    assert.equal(page.key("j", "keydown", focused).prevented, true);
+    assert.equal(
+      page.key("V", "keydown", { shiftKey: true, ...focused }).prevented,
+      undefined,
+    );
+    assert.equal(document.activeElement, input);
     assert.equal(hints().length, 0);
+
+    document.activeElement = body;
+    page.key("V", "keydown", { shiftKey: true, ...focused });
+    // The page can focus an editor while hints are open.
+    document.activeElement = input;
+    let label = "a";
+    if (useNestedTarget) label = "s";
+    page.key(label, "keydown", focused);
+    assert.equal(document.activeElement, target);
+    assert.equal(page.key("j", "keydown", focused).prevented, true);
     page.advance(100);
     assert.ok(scrollDelta(movements.at(-1)) > 0);
     document.activeElement = input;
@@ -1126,15 +1136,5 @@ test("Ctrl+C opens scroll hints and moves focus out of an editor without delayin
     onBlur();
     assert.equal(target.hasAttribute("tabindex"), false);
     assert.equal(page.key("j", "keydown", focused).prevented, undefined);
-
-    page.key("c", "keydown", { ctrlKey: true, ...focused });
-    // If the page takes focus back, selecting a hint moves it again.
-    document.activeElement = input;
-    onBlur();
-    let label = "a";
-    if (useNestedTarget) label = "s";
-    page.key(label, "keydown", focused);
-    assert.equal(document.activeElement, target);
-    assert.equal(hints().length, 0);
   }
 });

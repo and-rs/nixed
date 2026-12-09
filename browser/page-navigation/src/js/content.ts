@@ -605,17 +605,17 @@
       const key = event.key.toLowerCase();
       const scrollKey =
         /^[hjkl]$/.test(event.key) || (event.shiftKey && /^[jk]$/.test(key));
-      if (event.ctrlKey) {
-        if ((key !== "s" && key !== "c") || event.shiftKey) return;
+      const scrollHintShortcut =
+        !event.ctrlKey && event.shiftKey && key === "v";
+      const linkHintShortcut = event.ctrlKey && !event.shiftKey && key === "s";
+      if (scrollHintShortcut || linkHintShortcut) {
+        if (scrollHintShortcut && event.composedPath().some(editable)) return;
         event.preventDefault();
         event.stopImmediatePropagation();
-        if (!event.repeat) {
-          const editor = key === "c" && event.composedPath().find(editable);
-          showHints(key === "c");
-          if (editor) focusScrollArea(editor);
-        }
+        if (!event.repeat) showHints(scrollHintShortcut);
         return;
       }
+      if (event.ctrlKey) return;
 
       if (hints.length && scrollHints && scrollKey) clearOverlay();
       if (hints.length) {

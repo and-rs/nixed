@@ -3,6 +3,7 @@
   coreutils,
   google-chrome,
   jq,
+  nix,
   openssl,
   util-linux,
   writeShellApplication,
@@ -16,6 +17,7 @@ writeShellApplication {
   runtimeInputs = [
     coreutils
     jq
+    nix
     openssl
     util-linux
   ];
@@ -43,19 +45,54 @@ writeShellApplication {
     registry=/usr/share/google-chrome/extensions
     payloads="$registry/nixed"
 
+    extension_id() {
+      openssl pkey -in "$1" -pubout -outform DER \
+        | openssl dgst -sha256 -r | cut -c 1-32 | tr '0-9a-f' 'a-p'
+    }
+
+    next_version() {
+      jq -ner --arg source "$1" --arg installed "$2" '
+        def parts: (split(".") | map(tonumber) + [0, 0, 0, 0])[:4];
+        def bump:
+          if length == 0 then error("Chrome extension version exhausted")
+          elif .[-1] < 65535 then .[-1] += 1
+          else (.[0:-1] | bump) + [0]
+          end;
+        ($installed | parts) as $previous
+        | if ($source | parts) > $previous then $source
+          else ($previous | bump | join("."))
+          end
+      '
+    }
+
     pack() {
       local name=$1 source=$2 key="$keys/$1.pem"
       local extension="$work/$name"
+      local fingerprint id version installed_version installed_crx crx
       local -a key_flag=()
+
+      # Hash the built files rather than the Nix path or the signed CRX.
+      fingerprint=$(nix-hash --type sha256 "$source")
+      version=$(jq -er '.version' "$source/manifest.json")
+      if [[ -f "$key" ]]; then
+        key_flag=("--pack-extension-key=$key")
+        id=$(extension_id "$key")
+        if [[ -f "$registry/$id.json" ]]; then
+          installed_version=$(jq -er '.external_version' "$registry/$id.json")
+          installed_crx=$(jq -er '.external_crx' "$registry/$id.json")
+          if [[ "$installed_crx" == "$payloads/$name-$id-$installed_version-$fingerprint.crx" && -s "$installed_crx" ]]; then
+            printf '%s\n' "$id" > "$extension.id"
+            return 0
+          fi
+          version=$(next_version "$version" "$installed_version")
+        fi
+      fi
 
       cp -R -- "$source" "$extension"
       chmod -R u+w "$extension"
       # Chrome's signed copy uses the signing key's ID. Keep Helium's unpacked ID intact.
-      jq 'del(.key)' "$source/manifest.json" > "$work/manifest.json"
-      mv -- "$work/manifest.json" "$extension/manifest.json"
-      if [[ -f "$key" ]]; then
-        key_flag=("--pack-extension-key=$key")
-      fi
+      jq --arg version "$version" 'del(.key) | .version = $version' \
+        "$source/manifest.json" > "$extension/manifest.json"
       if ! XDG_DATA_HOME="$work" ${google-chrome}/bin/google-chrome-stable \
         --user-data-dir="$work/profile" --pack-extension="$extension" "''${key_flag[@]}" \
         || [[ ! -s "$extension.crx" ]]; then
@@ -65,7 +102,13 @@ writeShellApplication {
       if [[ ! -f "$key" ]]; then
         chmod 0600 "$extension.pem"
         mv -- "$extension.pem" "$key"
+        id=$(extension_id "$key")
       fi
+
+      crx="$payloads/$name-$id-$version-$fingerprint.crx"
+      jq -n --arg path "$crx" --arg version "$version" \
+        '{external_crx: $path, external_version: $version}' > "$extension.json"
+      printf '%s\n' "$id" > "$extension.id"
     }
 
     publish() {
@@ -75,22 +118,21 @@ writeShellApplication {
     }
 
     deploy() {
-      local name=$1 extension="$work/$1" id version crx previous=""
-      id=$(openssl pkey -in "$keys/$name.pem" -pubout -outform DER \
-        | openssl dgst -sha256 -r | cut -c 1-32 | tr '0-9a-f' 'a-p')
-      version=$(jq -er '.version' "$extension/manifest.json")
-      crx="$payloads/$name-$id-$version.crx"
-      jq -n --arg path "$crx" --arg version "$version" \
-        '{external_crx: $path, external_version: $version}' > "$extension.json"
-      printf '%s\n' "$id" > "$extension.id"
+      local name=$1 extension="$work/$1" id crx previous=""
+      read -r id < "$extension.id"
+
+      if [[ -f "$extension.crx" ]]; then
+        crx=$(jq -er '.external_crx' "$extension.json")
+        publish "$extension.crx" "$crx"
+        publish "$extension.json" "$registry/$id.json"
+      fi
 
       if [[ -f "$payloads/$name.id" ]]; then
         read -r previous < "$payloads/$name.id"
       fi
 
-      publish "$extension.crx" "$crx"
-      publish "$extension.json" "$registry/$id.json"
-      if [[ "$previous" =~ ^[a-p]{32}$ && "$previous" != "$id" ]]; then
+      if [[ "$previous" == "$id" ]]; then return 0; fi
+      if [[ "$previous" =~ ^[a-p]{32}$ ]]; then
         sudo rm -f -- "$registry/$previous.json"
       fi
       publish "$extension.id" "$payloads/$name.id"
