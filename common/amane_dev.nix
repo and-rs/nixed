@@ -1,26 +1,16 @@
 { pkgs }:
-
-(pkgs.mkShell.override { stdenv = pkgs.useMoldLinker pkgs.stdenv; }) {
-  nativeBuildInputs = with pkgs; [
-    cargo
-    rustc
-    rustfmt
-    clippy
-    rust-analyzer
-    pkg-config
-    watchexec
-    util-linux
-  ];
-
-  inherit (pkgs.amane) buildInputs LIBRARY_PATH;
-
-  LD_LIBRARY_PATH = pkgs.lib.makeLibraryPath [
+let
+  buildLibraries = pkgs.amane.buildInputs;
+  runtimeLibraries = buildLibraries ++ [
     pkgs.vulkan-loader
-    pkgs.wayland
+    pkgs.libglvnd
   ];
-  CARGO_PROFILE_DEV_DEBUG = "line-tables-only";
-
-  shellHook = ''
-    export CARGO_TARGET_DIR="''${XDG_CACHE_HOME:-$HOME/.cache}/amane/target"
-  '';
-}
+in
+pkgs.writeShellScriptBin "amane_dev_exec" ''
+  export PKG_CONFIG_PATH="${
+    pkgs.lib.makeSearchPathOutput "dev" "lib/pkgconfig" buildLibraries
+  }''${PKG_CONFIG_PATH:+:$PKG_CONFIG_PATH}"
+  export LIBRARY_PATH="${pkgs.lib.makeLibraryPath buildLibraries}''${LIBRARY_PATH:+:$LIBRARY_PATH}"
+  export LD_LIBRARY_PATH="${pkgs.lib.makeLibraryPath runtimeLibraries}''${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
+  exec ${pkgs.coreutils}/bin/env "$@"
+''

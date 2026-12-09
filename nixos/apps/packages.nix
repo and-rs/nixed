@@ -37,6 +37,8 @@ let
 
   system = with pkgs; [
     amane
+    (import ../../common/amane_dev.nix { inherit pkgs; })
+    mold
     inotify-tools
     brightnessctl
     appimage-run

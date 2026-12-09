@@ -132,10 +132,7 @@
         };
     in
     {
-      devShells.${linuxSystem} = {
-        default = mkDevShell linuxSystem;
-        amane = import ./common/amane_dev.nix { pkgs = amadeusPkgs; };
-      };
+      devShells.${linuxSystem}.default = mkDevShell linuxSystem;
       devShells.${darwinSystem}.default = mkDevShell darwinSystem;
 
       checks = nixpkgs.lib.genAttrs [ linuxSystem darwinSystem ] (system: {
