@@ -1,19 +1,21 @@
 {
   callPackage,
   coreutils,
-  google-chrome,
   jq,
   nix,
   openssl,
   util-linux,
   writeShellApplication,
+  name,
+  browser,
+  systemRegistry ? null,
 }:
 let
-  pageNavigation = callPackage ../browser/page-navigation { };
-  tabSearch = callPackage ../browser/tab-search { };
+  pageNavigation = callPackage ./page-navigation { };
+  tabSearch = callPackage ./tab-search { };
 in
 writeShellApplication {
-  name = "amadeus-chrome-extensions";
+  inherit name;
   runtimeInputs = [
     coreutils
     jq
@@ -23,9 +25,18 @@ writeShellApplication {
   ];
   text = ''
     if (( EUID == 0 )); then
-      echo 'Run amadeus-chrome-extensions as your regular user.' >&2
+      printf 'Run %s as your regular user.\n' "$0" >&2
       exit 1
     fi
+
+    ${
+      if systemRegistry != null then
+        "registry=${systemRegistry}"
+      else
+        ''registry="''${1:?Expected an external extensions directory}"''
+    }
+    payloads="$registry/nixed"
+    privileged=(${if systemRegistry != null then "sudo" else ""})
 
     umask 077
     keys="''${XDG_DATA_HOME:-$HOME/.local/share}/nixed/chrome-extension-keys"
@@ -36,14 +47,11 @@ writeShellApplication {
     cleanup() {
       local status=$?
       if (( status != 0 )); then
-        printf 'Chrome extension setup failed. To retry: %q\n' "$0" >&2
+        printf 'Extension setup failed for %s.\n' "$registry" >&2
       fi
       rm -rf -- "$work"
     }
     trap cleanup EXIT
-
-    registry=/usr/share/google-chrome/extensions
-    payloads="$registry/nixed"
 
     extension_id() {
       openssl pkey -in "$1" -pubout -outform DER \
@@ -90,13 +98,13 @@ writeShellApplication {
 
       cp -R -- "$source" "$extension"
       chmod -R u+w "$extension"
-      # Chrome's signed copy uses the signing key's ID. Keep Helium's unpacked ID intact.
+      # The signed copy uses the signing key's ID.
       jq --arg version "$version" 'del(.key) | .version = $version' \
         "$source/manifest.json" > "$extension/manifest.json"
-      if ! XDG_DATA_HOME="$work" ${google-chrome}/bin/google-chrome-stable \
+      if ! XDG_DATA_HOME="$work" ${browser} \
         --user-data-dir="$work/profile" --pack-extension="$extension" "''${key_flag[@]}" \
         || [[ ! -s "$extension.crx" ]]; then
-        printf 'Chrome failed to package %s.\n' "$name" >&2
+        printf 'Browser failed to package %s.\n' "$name" >&2
         return 1
       fi
       if [[ ! -f "$key" ]]; then
@@ -113,8 +121,8 @@ writeShellApplication {
 
     publish() {
       local source=$1 destination=$2 temporary="$2.''${work##*/}.tmp"
-      sudo install -D -m 0644 -- "$source" "$temporary"
-      sudo mv -fT -- "$temporary" "$destination"
+      "''${privileged[@]}" install -D -m 0644 -- "$source" "$temporary"
+      "''${privileged[@]}" mv -fT -- "$temporary" "$destination"
     }
 
     deploy() {
@@ -133,7 +141,7 @@ writeShellApplication {
 
       if [[ "$previous" == "$id" ]]; then return 0; fi
       if [[ "$previous" =~ ^[a-p]{32}$ ]]; then
-        sudo rm -f -- "$registry/$previous.json"
+        "''${privileged[@]}" rm -f -- "$registry/$previous.json"
       fi
       publish "$extension.id" "$payloads/$name.id"
     }
@@ -142,6 +150,11 @@ writeShellApplication {
     pack tab-search ${tabSearch}/share/tab-search
     deploy page-navigation
     deploy tab-search
-    echo 'Chrome extensions installed. Restart Chrome to pick them up.'
+    ${
+      if systemRegistry != null then
+        "echo 'Chrome extensions installed. Restart Chrome to pick them up.'"
+      else
+        ""
+    }
   '';
 }

@@ -45,7 +45,11 @@ pkgs.symlinkJoin {
     pkgs.playerctl
     pkgs.pwvucontrol
     hostIntegratedGoogleChrome
-    (pkgs.callPackage ./chrome-extensions.nix { })
+    (pkgs.callPackage ../browser/install-crx.nix {
+      name = "amadeus-chrome-extensions";
+      browser = "${pkgs.google-chrome}/bin/google-chrome-stable";
+      systemRegistry = "/usr/share/google-chrome/extensions";
+    })
     pkgs.inter
     pkgs.mactahoe-gtk-theme
     pkgs.xwayland-satellite

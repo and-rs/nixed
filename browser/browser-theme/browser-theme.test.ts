@@ -190,6 +190,37 @@ test("launch uses the installed signed extension ID when supplied", (t) => {
   );
 });
 
+test("launch registers Helium extensions in the selected user-data directory before setting shortcuts", (t) => {
+  const { root, preferences, prefs, launch, readPrefs } = fixture(t);
+  const signedId = "abcdefghijklmnopabcdefghijklmnop";
+  Object.assign(prefs.extensions.settings, { [signedId]: {} });
+  writeFileSync(preferences, JSON.stringify(prefs));
+  const installer = join(root, "install-extensions");
+  writeFileSync(
+    installer,
+    `#!/bin/sh
+mkdir -p "$1/nixed"
+printf '%s\\n' '${signedId}' > "$1/nixed/tab-search.id"
+`,
+    { mode: 0o700 },
+  );
+
+  const result = launch("--install-extensions", installer);
+  assert.equal(result.stderr, "");
+  assert.equal(result.status, 17);
+  assert.equal(
+    readPrefs().extensions?.commands?.[platformKey()]?.extension,
+    signedId,
+  );
+  assert.equal(
+    readFileSync(
+      join(root, "External Extensions", "nixed", "tab-search.id"),
+      "utf8",
+    ).trim(),
+    signedId,
+  );
+});
+
 test("a dangling Chromium lock leaves preferences untouched", (t) => {
   const { root, preferences, launch } = fixture(t);
   symlinkSync("missing-host-123", join(root, "SingletonLock"));

@@ -1,3 +1,4 @@
+import { execFileSync } from "node:child_process";
 import { existsSync, lstatSync, readFileSync, unlinkSync } from "node:fs";
 import { homedir } from "node:os";
 import { basename, dirname, join, resolve } from "node:path";
@@ -98,14 +99,17 @@ function updateTheme(
   const preferences = join(profile, "Preferences");
   const backup = join(profile, "browser-theme-seed-test.json");
   const prefs = readJson<Preferences>(preferences);
-  if (action === "launch" && manifestPath) {
+  if (
+    action === "launch" &&
+    manifestPath &&
+    (!tabSearchIdFile || existsSync(tabSearchIdFile))
+  ) {
     const securePath = join(profile, "Secure Preferences");
     let securePrefs: Preferences | undefined;
     if (existsSync(securePath)) securePrefs = readJson<Preferences>(securePath);
     let tabSearchId: string | undefined;
-    if (tabSearchIdFile && existsSync(tabSearchIdFile)) {
+    if (tabSearchIdFile)
       tabSearchId = readFileSync(tabSearchIdFile, "utf8").trim();
-    }
     if (
       configureTabSearch(
         prefs,
@@ -180,8 +184,9 @@ function userDataDirectory(browser: "helium" | "chrome", config: string) {
   }
   if (process.env.CHROME_USER_DATA_DIR)
     return expandHome(process.env.CHROME_USER_DATA_DIR);
-  if (browser === "chrome") product = "google-chrome";
-  return join(process.env.CHROME_CONFIG_HOME ?? config, product);
+  if (browser === "chrome")
+    return join(process.env.CHROME_CONFIG_HOME ?? config, "google-chrome");
+  return join(process.env.HELIUM_CONFIG_HOME ?? config, product);
 }
 
 function launchProfile(
@@ -229,7 +234,7 @@ function launchProfile(
   ) {
     throw new Error("Invalid browser profile directory.");
   }
-  return join(root, name);
+  return { root: resolve(root), profile: resolve(root, name) };
 }
 
 function main(args: string[]) {
@@ -250,6 +255,7 @@ function main(args: string[]) {
       variant: { type: "string", default: "neutral" },
       "tab-search-manifest": { type: "string" },
       "tab-search-id-file": { type: "string" },
+      "install-extensions": { type: "string" },
       help: { type: "boolean", short: "h" },
     },
   });
@@ -276,16 +282,27 @@ function main(args: string[]) {
     if (!command[0] || values.profile)
       throw new Error("launch requires -- BROWSER [ARGS], without --profile");
     try {
-      const profile = launchProfile(command.slice(1), browser, config);
-      if (profile && existsSync(join(profile, "Preferences"))) {
+      const paths = launchProfile(command.slice(1), browser, config);
+      let tabSearchIdFile = values["tab-search-id-file"];
+      const installer = values["install-extensions"];
+      if (paths && installer) {
+        const registry = join(paths.root, "External Extensions");
+        tabSearchIdFile = join(registry, "nixed", "tab-search.id");
+        try {
+          execFileSync(installer, [registry], { stdio: "inherit" });
+        } catch (error) {
+          console.error(`browser-theme: extension setup failed: ${error}`);
+        }
+      }
+      if (paths && existsSync(join(paths.profile, "Preferences"))) {
         updateTheme(
-          profile,
+          paths.profile,
           action,
           values.seed,
           selectedVariant,
           config,
           values["tab-search-manifest"],
-          values["tab-search-id-file"],
+          tabSearchIdFile,
         );
       }
     } catch (error) {
