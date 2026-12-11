@@ -985,7 +985,7 @@ test("scrolling stops on lost focus, hidden pages, editable focus, hints, or tar
     (page) =>
       page.emit("focusin", { composedPath: () => [{ closest: () => true }] }),
     (page) => page.key("s"),
-    (page) => page.key("V", "keydown", { shiftKey: true }),
+    (page) => page.key("Y", "keydown", { ctrlKey: true, shiftKey: true }),
     (page) => {
       page.document.scrollingElement.isConnected = false;
       page.advance(10);
@@ -1024,12 +1024,21 @@ test("scroll hints select without clicking, cancel without changing selection, a
   const hints = () =>
     page.shadow.querySelectorAll(".hint").map((hint) => hint.textContent);
   const outline = () => page.shadow.querySelectorAll(".scroll-target");
-  const openScrollHints = () => page.key("V", "keydown", { shiftKey: true });
+  const openScrollHints = () =>
+    page.key("Y", "keydown", { ctrlKey: true, shiftKey: true });
   assert.equal(
     page.key("c", "keydown", { ctrlKey: true }).prevented,
     undefined,
   );
   assert.equal(page.key("v").prevented, undefined);
+  assert.equal(
+    page.key("V", "keydown", { shiftKey: true }).prevented,
+    undefined,
+  );
+  assert.equal(
+    page.key("V", "keydown", { ctrlKey: true, shiftKey: true }).prevented,
+    undefined,
+  );
   assert.deepEqual(hints(), []);
   assert.equal(openScrollHints().prevented, true);
   assert.deepEqual(hints(), ["A", "S"]);
@@ -1073,7 +1082,7 @@ test("scroll hints select without clicking, cancel without changing selection, a
   assert.ok(scrollDelta(page.movements.at(-1)) < 0);
 });
 
-test("Shift+V allows typing in editors and selecting a scroll hint restores scroll focus", () => {
+test("Ctrl+Shift+Y opens scroll hints in editors and restores scroll focus", () => {
   for (const useNestedTarget of [false, true]) {
     const page = shadowPage();
     const { document } = page;
@@ -1114,14 +1123,24 @@ test("Shift+V allows typing in editors and selecting a scroll hint restores scro
       undefined,
     );
     assert.equal(
-      page.key("V", "keydown", { shiftKey: true, ...focused }).prevented,
-      undefined,
+      page.key("Y", "keydown", {
+        ctrlKey: true,
+        shiftKey: true,
+        ...focused,
+      }).prevented,
+      true,
     );
     assert.equal(document.activeElement, input);
+    assert.ok(hints().length > 0);
+    assert.equal(page.key("Escape", "keydown", focused).prevented, true);
     assert.equal(hints().length, 0);
 
     document.activeElement = body;
-    page.key("V", "keydown", { shiftKey: true, ...focused });
+    page.key("Y", "keydown", {
+      ctrlKey: true,
+      shiftKey: true,
+      ...focused,
+    });
     // The page can focus an editor while hints are open.
     document.activeElement = input;
     let label = "a";

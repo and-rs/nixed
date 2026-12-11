@@ -106,11 +106,11 @@
     "dotfiles": {
       "flake": false,
       "locked": {
-        "lastModified": 1796870618,
-        "narHash": "sha256-eEnj4v0qvWm/xbZLNDtrCcW8Y8tqFTEV/qJfYR1c7KY=",
+        "lastModified": 1796957497,
+        "narHash": "sha256-ThpEwQ0yPGR3A8FVwy7U9jG+xNIdsqX16wUJS1vWYmA=",
         "owner": "and-rs",
         "repo": "dotfiles",
-        "rev": "c9058ba59bb93a3e4a8c580e365a91b5ffdb66a0",
+        "rev": "e401af7f9da4db9d13d32dc4fb29dae4fb326cea",
         "type": "github"
       },
       "original": {

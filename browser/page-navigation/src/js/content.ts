@@ -605,11 +605,9 @@
       const key = event.key.toLowerCase();
       const scrollKey =
         /^[hjkl]$/.test(event.key) || (event.shiftKey && /^[jk]$/.test(key));
-      const scrollHintShortcut =
-        !event.ctrlKey && event.shiftKey && key === "v";
+      const scrollHintShortcut = event.ctrlKey && event.shiftKey && key === "y";
       const linkHintShortcut = event.ctrlKey && !event.shiftKey && key === "s";
       if (scrollHintShortcut || linkHintShortcut) {
-        if (scrollHintShortcut && event.composedPath().some(editable)) return;
         event.preventDefault();
         event.stopImmediatePropagation();
         if (!event.repeat) showHints(scrollHintShortcut);
