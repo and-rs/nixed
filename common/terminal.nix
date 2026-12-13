@@ -11,6 +11,7 @@ with pkgs;
 
   fzf
   tmux
+  zellij
   direnv
   zoxide
   oh-my-posh
@@ -32,7 +33,6 @@ with pkgs;
   fastfetch
   worktrunk
   hyperfine
-  alacritty
   cbonsai
   cmatrix
   ripgrep
@@ -41,7 +41,6 @@ with pkgs;
   tokei
   unzip
   delta
-  difftastic
   p7zip
   yazi
   btop
