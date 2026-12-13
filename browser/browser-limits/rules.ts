@@ -1,5 +1,5 @@
 import { execFileSync } from "node:child_process";
-import { mkdirSync, readdirSync, readFileSync } from "node:fs";
+import { existsSync, mkdirSync, readdirSync, readFileSync } from "node:fs";
 import { BlockList, isIP } from "node:net";
 import { homedir } from "node:os";
 import { join } from "node:path";
@@ -16,9 +16,29 @@ type SafeSearch = {
 type Rules = {
   blocked_domains: string[];
   sources?: Record<string, Snapshot>;
-  redirects: BrowserLimitsRedirect[];
+  allowed_subreddits: string[];
   safe_search: SafeSearch;
 };
+
+const redditHosts = [
+  "reddit.com",
+  "www.reddit.com",
+  "new.reddit.com",
+  "old.reddit.com",
+  "sh.reddit.com",
+];
+// The adult feed is external and changes daily: never let it take down the
+// board or the SafeSearch pins.
+const retainedHosts = [
+  ...redditHosts,
+  "instagram.com",
+  "google.com",
+  "duckduckgo.com",
+];
+const adultSource =
+  "https://raw.githubusercontent.com/hagezi/dns-blocklists/main/wildcard/nsfw-onlydomains.txt";
+const legacyDnsHeader =
+  "# Generated from encrypted browser limits rules; do not edit.\n";
 
 function record(value: unknown): Record<string, unknown> {
   if (!value || typeof value !== "object" || Array.isArray(value))
@@ -48,6 +68,11 @@ function domain(host: string) {
       )
   )
     throw new Error("Invalid domain");
+}
+
+function subreddit(name: string) {
+  if (!/^[a-zA-Z0-9_]{1,21}$/.test(name))
+    throw new Error("Invalid subreddit name");
 }
 
 function sorted(values: string[]) {
@@ -105,13 +130,32 @@ function publicIP(ip: string) {
   );
 }
 
-function normalizePath(path: string) {
-  return path.replace(/\/+$/, "");
+// The board is a plain "+" multireddit: no account, no API, no custom feed.
+// Reddit rewrites these paths into alphabetical order, so generate them sorted.
+export function multiURL(rules: Rules) {
+  const names = sorted(
+    rules.allowed_subreddits.map((name) => name.toLowerCase()),
+  );
+  return `https://www.reddit.com/r/${names.join("+")}`;
 }
+
+type DNRRule = {
+  id: number;
+  priority: number;
+  action:
+    | { type: "block" }
+    | { type: "allow" }
+    | { type: "redirect"; redirect: { url: string } };
+  condition: {
+    requestDomains?: string[];
+    regexFilter?: string;
+    resourceTypes: string[];
+  };
+};
 
 export function validate(value: unknown): Rules {
   const rules = record(value);
-  if (!strings(rules.blocked_domains) || !Array.isArray(rules.redirects))
+  if (!strings(rules.blocked_domains) || !strings(rules.allowed_subreddits))
     throw new Error("Invalid browser limits rules");
   if (rules.sources !== undefined) {
     for (const source of Object.values(record(rules.sources))) {
@@ -127,59 +171,19 @@ export function validate(value: unknown): Rules {
   ) {
     throw new Error("Invalid SafeSearch rules");
   }
-  for (const entry of rules.redirects) {
-    const redirect = record(entry);
-    if (
-      !strings(redirect.hosts) ||
-      !strings(redirect.paths) ||
-      typeof redirect.to !== "string"
-    ) {
-      throw new Error("Invalid redirect rules");
-    }
-  }
   // Keep metadata on reviewed sources and fields used by older snapshots.
   const validated = rules as unknown as Rules;
+  if (!validated.allowed_subreddits.length)
+    throw new Error("A nonempty allowed_subreddits list is required");
+  validated.allowed_subreddits.forEach(subreddit);
   const blocked = blockedDomains(validated);
   if (!blocked.length)
     throw new Error("A nonempty blocked_domains list is required");
   if (blocked.length > 20000)
     throw new Error("Unexpectedly large blocklist; review the sources");
   blocked.forEach(domain);
-  for (const host of [
-    "reddit.com",
-    "www.reddit.com",
-    "instagram.com",
-    "google.com",
-    "duckduckgo.com",
-  ]) {
+  for (const host of retainedHosts) {
     if (under(host, blocked)) throw new Error("A retained service is blocked");
-  }
-  for (const redirect of validated.redirects) {
-    if (!redirect.hosts.length || !redirect.paths.length)
-      throw new Error("Empty redirect");
-    for (const host of redirect.hosts) {
-      domain(host);
-      if (under(host, blocked)) throw new Error("A redirect source is blocked");
-    }
-    for (const path of redirect.paths) {
-      if (!/^\/[a-zA-Z0-9/_-]*$/.test(path))
-        throw new Error("Redirect paths must be literal paths");
-    }
-    const target = new URL(redirect.to);
-    if (target.protocol !== "https:" || target.username || target.password) {
-      throw new Error("Redirect destinations must be HTTPS URLs");
-    }
-    domain(target.hostname);
-    if (under(target.hostname, blocked))
-      throw new Error("A redirect destination is blocked");
-    for (const other of validated.redirects) {
-      if (
-        other.hosts.includes(target.hostname) &&
-        other.paths.map(normalizePath).includes(normalizePath(target.pathname))
-      ) {
-        throw new Error("Redirect destinations must not redirect again");
-      }
-    }
   }
   for (const host of safe.google_domains) {
     domain(host);
@@ -197,13 +201,36 @@ export function validate(value: unknown): Rules {
   return validated;
 }
 
-export function dnsConfig(rules: Rules) {
+export function adultDomains(text: string) {
+  const domains = text
+    .split(/\r?\n/)
+    .map((line) => line.trim().toLowerCase())
+    .filter((line) => line && !line.startsWith("#"));
+  if (domains.length < 1000)
+    throw new Error("Unexpectedly small adult content snapshot");
+  if (domains.length > 500000)
+    throw new Error("Unexpectedly large adult content snapshot");
+  // The feed is external: reject anything that could alter dnsmasq syntax.
+  domains.forEach(domain);
+  return domains;
+}
+
+export function dnsConfig(rules: Rules, adult: string[]) {
   const lines = [
-    "# Generated from encrypted browser limits rules; do not edit.",
+    "# Generated from browser limits rules and the cached adult feed; do not edit.",
   ];
-  // Empty addresses return NXDOMAIN for subdomains and AAAA queries too.
-  lines.push(...blockedDomains(rules).map((host) => `local=/${host}/`));
   const safe = rules.safe_search;
+  const protectedDomains = new Set(
+    [...retainedHosts, ...safe.google_domains].flatMap((host) =>
+      host.split(".").map((_, index, labels) => labels.slice(index).join(".")),
+    ),
+  );
+  const hosts = sorted([
+    ...blockedDomains(rules),
+    ...adult.filter((host) => !protectedDomains.has(host)),
+  ]);
+  // Empty addresses return NXDOMAIN for subdomains and AAAA queries too.
+  lines.push(...hosts.map((host) => `local=/${host}/`));
   for (const host of safe.google_domains)
     lines.push(`host-record=${host},${safe.google_ips.join(",")}`);
   for (const host of [
@@ -218,7 +245,27 @@ export function dnsConfig(rules: Rules) {
   return `${lines.join("\n")}\n`;
 }
 
-export function browserRules(rules: Rules) {
+export function browserRules(rules: Rules): DNRRule[] {
+  const hosts = redditHosts
+    .map((host) => host.replaceAll(".", "\\."))
+    .join("|");
+  const prefix = `(?i)^https?://(${hosts})(:[0-9]+)?`;
+  const names = sorted(
+    rules.allowed_subreddits.map((name) => name.toLowerCase()),
+  );
+  // Chromium caps compiled regex filters at 2KB, so emit one small rule per
+  // subreddit instead of one alternation over the whole allowlist.
+  const allow: DNRRule[] = [
+    // "+" paths include the board; the content script checks each name.
+    `${prefix}/r/[a-z0-9_]+\\+[a-z0-9_+]+(?:[/?#].*)?$`,
+    ...names.map((name) => `${prefix}/r/${name}(?:[/?#].*)?$`),
+  ].map((regexFilter, index) => ({
+    id: index + 3,
+    // Allow outranks the catch-all redirect above.
+    priority: 3,
+    action: { type: "allow" },
+    condition: { regexFilter, resourceTypes: ["main_frame"] },
+  }));
   return [
     {
       id: 1,
@@ -229,34 +276,27 @@ export function browserRules(rules: Rules) {
         resourceTypes: ["main_frame", "sub_frame"],
       },
     },
-    ...rules.redirects.map((redirect, index) => {
-      // Validation already restricts hostnames and literal paths.
-      const hosts = redirect.hosts
-        .map((host) => host.replaceAll(".", "\\."))
-        .join("|");
-      const paths = redirect.paths
-        .map((path) => {
-          const literal = normalizePath(path);
-          if (literal) return `${literal}/?`;
-          return "/";
-        })
-        .join("|");
-      return {
-        id: index + 2,
-        priority: 2,
-        action: { type: "redirect", redirect: { url: redirect.to } },
-        condition: {
-          regexFilter: `^https?://(${hosts})(:[0-9]+)?(${paths})([?#].*)?$`,
-          resourceTypes: ["main_frame"],
-        },
-      };
-    }),
-  ] as const;
+    {
+      id: 2,
+      priority: 2,
+      action: { type: "redirect", redirect: { url: multiURL(rules) } },
+      condition: {
+        regexFilter: `${prefix}(/.*)?$`,
+        resourceTypes: ["main_frame"],
+      },
+    },
+    ...allow,
+  ];
 }
 
 export function deployExtension(rules: Rules, source: string, output: string) {
   // Keep the deployment path stable so Chromium keeps the extension identity.
-  const manifest = readFileSync(join(source, "manifest.json"));
+  const manifest = JSON.parse(
+    readFileSync(join(source, "manifest.json"), "utf8"),
+  );
+  manifest.content_scripts[0].matches = redditHosts.map(
+    (host) => `*://${host}/*`,
+  );
   mkdirSync(output, { recursive: true, mode: 0o700 });
   function copyAssets(directory: string) {
     for (const entry of readdirSync(join(source, directory), {
@@ -274,10 +314,14 @@ export function deployExtension(rules: Rules, source: string, output: string) {
   atomicText(join(output, "rules.json"), JSON.stringify(browserRules(rules)));
   atomicText(
     join(output, "config.js"),
-    `globalThis.browserLimitsConfig = ${JSON.stringify({ redirects: rules.redirects })};\n`,
+    `globalThis.browserLimitsConfig = ${JSON.stringify({
+      hosts: redditHosts,
+      allows: rules.allowed_subreddits,
+      multi: multiURL(rules),
+    })};\n`,
   );
   // Publish the manifest after its scripts and generated rules are available.
-  atomicText(join(output, "manifest.json"), manifest);
+  atomicText(join(output, "manifest.json"), JSON.stringify(manifest));
 }
 
 const searchSource =
@@ -399,7 +443,7 @@ export async function main(
   });
   if (values.help) {
     console.log(
-      "Usage: browser-limits-rules --encrypted PATH --extension-source PATH dns|extension|refresh [--identity PATH] [--output PATH] [--recipient KEY]",
+      "Usage: browser-limits-rules --encrypted PATH --extension-source PATH dns|dns-refresh|extension|refresh [--identity PATH] [--output PATH] [--recipient KEY]",
     );
     return;
   }
@@ -408,10 +452,10 @@ export async function main(
   if (
     !encrypted ||
     positionals.length !== 1 ||
-    (mode !== "dns" && mode !== "extension" && mode !== "refresh")
+    !["dns", "dns-refresh", "extension", "refresh"].includes(mode ?? "")
   ) {
     throw new Error(
-      "Expected --encrypted and one of: dns, extension, refresh.",
+      "Expected --encrypted and one of: dns, dns-refresh, extension, refresh.",
     );
   }
   const darwin = process.platform === "darwin";
@@ -433,11 +477,35 @@ export async function main(
     // Verify this device can decrypt the new ciphertext before replacing it.
     run("age", decrypt, ciphertext);
     atomicText(encrypted, ciphertext);
-  } else if (mode === "dns") {
-    if (!values.output) throw new Error("dns requires --output");
-    const text = dnsConfig(rules);
+  } else if (mode === "dns" || mode === "dns-refresh") {
+    if (!values.output) throw new Error(`${mode} requires --output`);
+    const output = values.output;
+    const cache = `${output}.adult-domains`;
+    if (mode === "dns-refresh") {
+      const feed = await download(request, adultSource, {
+        "User-Agent": "browser-limits-rules/1.0",
+      });
+      const text = dnsConfig(rules, adultDomains(feed));
+      run("dnsmasq", ["--test", "--conf-file=-"], text);
+      atomicText(cache, feed);
+      // dnsmasq startup applies the cache. Compare with the last applied
+      // config so a failed restart can be retried on the next refresh.
+      if (!existsSync(output) || readFileSync(output, "utf8") !== text)
+        return "changed";
+      return;
+    }
+
+    let previous = "";
+    if (existsSync(output)) previous = readFileSync(output, "utf8");
+    let adult: string[] = [];
+    if (existsSync(cache)) adult = adultDomains(readFileSync(cache, "utf8"));
+    // Older configs combined both lists without a separate cache. Keep them
+    // until the first valid feed arrives so upgrading offline keeps filtering.
+    else if (previous.startsWith(legacyDnsHeader)) return;
+    const text = dnsConfig(rules, adult);
+    if (text === previous) return;
     run("dnsmasq", ["--test", "--conf-file=-"], text);
-    atomicText(values.output, text);
+    atomicText(output, text);
   } else {
     const source = values["extension-source"];
     if (!source) throw new Error("extension requires --extension-source");
@@ -451,7 +519,8 @@ export async function main(
 
 if (import.meta.main) {
   try {
-    await main(process.argv.slice(2));
+    const result = await main(process.argv.slice(2));
+    if (result) console.log(result);
   } catch (error) {
     let message = String(error);
     if (error instanceof Error) message = error.message;

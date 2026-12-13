@@ -64,7 +64,6 @@
       packagesOverlayShared = final: prev: {
         polkitz = inputs.polkitz.packages.${final.stdenv.hostPlatform.system}.default;
         tmux = stable.legacyPackages.${final.stdenv.hostPlatform.system}.tmux;
-        yt-dlp = stable.legacyPackages.${final.stdenv.hostPlatform.system}.yt-dlp;
         corepack = stable.legacyPackages.${final.stdenv.hostPlatform.system}.corepack;
         bob-nvim = final.callPackage ./common/bob.nix { inherit (prev) bob-nvim; };
         mactahoe-gtk-theme =

@@ -11,7 +11,3 @@ shreddit-content-gate[reason="nsfw"],
 shreddit-content-gate[reason="over18"] {
 	display: none !important;
 }
-
-html:not([data-browser-limits-ready]) {
-	visibility: hidden !important;
-}

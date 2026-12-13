@@ -2,7 +2,7 @@
   "manifest_version": 3,
   "name": "Browser Limits",
   "version": "1.0.0",
-  "description": "Site boundaries, redirects, and strict Reddit NSFW filtering.",
+  "description": "Site boundaries, a Reddit allowlist, and strict NSFW card filtering.",
   "permissions": ["declarativeNetRequest", "webNavigation"],
   "host_permissions": ["<all_urls>"],
   "background": { "service_worker": "js/background.js" },
@@ -13,21 +13,10 @@
   },
   "content_scripts": [
     {
-      "matches": [
-        "*://reddit.com/*",
-        "*://www.reddit.com/*",
-        "*://new.reddit.com/*",
-        "*://sh.reddit.com/*"
-      ],
+      "matches": [],
       "run_at": "document_start",
       "js": ["config.js", "js/logic.js", "js/content.js"],
       "css": ["filter.css"]
-    }
-  ],
-  "web_accessible_resources": [
-    {
-      "resources": ["blocked.html"],
-      "matches": ["*://*.reddit.com/*", "*://reddit.com/*"]
     }
   ]
 }

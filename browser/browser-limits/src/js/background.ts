@@ -1,17 +1,13 @@
+importScripts("../config.js");
+
 function notifyNavigation(details: {
   frameId: number;
   tabId: number;
   url: string;
 }) {
   if (details.frameId !== 0) return;
-  if (
-    [
-      "reddit.com",
-      "www.reddit.com",
-      "new.reddit.com",
-      "sh.reddit.com",
-    ].includes(new URL(details.url).hostname)
-  ) {
+  const url = new URL(details.url);
+  if (browserLimitsConfig.hosts.includes(url.hostname)) {
     // The tab may have closed or not yet loaded its content script.
     void chrome.tabs
       .sendMessage(details.tabId, { type: "browser-limits-navigation" })

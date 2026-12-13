@@ -6,11 +6,38 @@
 }:
 let
   browserLimits = pkgs.callPackage ../../browser/browser-limits { };
+  dns = import ../../common/dns.nix;
   identity = "${config.users.users.and-rs.home}/.ssh/agenix";
+  dnsRules = "${browserLimits}/bin/browser-limits-rules --identity ${lib.escapeShellArg identity} --output /var/lib/browser-limits/dnsmasq.conf";
 in
 {
   environment.systemPackages = [ browserLimits ];
   systemd.services.dnsmasq.restartTriggers = [ browserLimits ];
+
+  systemd.timers.browser-limits-refresh = {
+    wantedBy = [ "timers.target" ];
+    timerConfig = {
+      OnBootSec = "15m";
+      OnUnitActiveSec = "6h";
+      Unit = "browser-limits-refresh.service";
+    };
+  };
+
+  systemd.services.browser-limits-refresh = {
+    description = "Refresh browser limits DNS rules";
+    script = ''
+      changed=$(${dnsRules} dns-refresh) || exit 1
+      if [ "$changed" = changed ]; then
+        ${pkgs.systemd}/bin/systemctl try-restart dnsmasq.service
+      fi
+    '';
+    serviceConfig = {
+      Type = "oneshot";
+      StateDirectory = "browser-limits";
+      StateDirectoryMode = "0700";
+      UMask = "0077";
+    };
+  };
 
   systemd.services.browser-limits-rules = {
     description = "Decrypt and compile browser limits DNS rules";
@@ -24,7 +51,7 @@ in
       StateDirectory = "browser-limits";
       StateDirectoryMode = "0700";
       UMask = "0077";
-      ExecStart = "${browserLimits}/bin/browser-limits-rules dns --identity ${lib.escapeShellArg identity} --output /var/lib/browser-limits/dnsmasq.conf";
+      ExecStart = "${dnsRules} dns";
     };
   };
 
@@ -38,9 +65,9 @@ in
     dnsmasq = {
       enable = true;
       settings = {
-        listen-address = "127.0.0.1";
+        listen-address = dns.local;
         bind-interfaces = true;
-        server = [ "1.1.1.3" ];
+        server = [ dns.upstream ];
         no-resolv = true;
         conf-file = "/var/lib/browser-limits/dnsmasq.conf";
         cache-size = 1000;
@@ -53,7 +80,7 @@ in
     hostName = "M16";
     useNetworkd = true;
     wireless.iwd.enable = true;
-    nameservers = [ "127.0.0.1" ]; # dnsmasq setup
+    nameservers = [ dns.local ]; # dnsmasq setup
     networkmanager.enable = false; # disable in favor if networkd
     firewall = {
       enable = true;
@@ -83,7 +110,7 @@ in
         matchConfig.Name = "eno2";
         networkConfig = {
           DHCP = "yes";
-          DNS = "127.0.0.1";
+          DNS = dns.local;
         };
         dhcpV4Config.UseDNS = false;
         dhcpV6Config.UseDNS = false;
@@ -92,7 +119,7 @@ in
         matchConfig.Name = "wlan0";
         networkConfig = {
           DHCP = "yes";
-          DNS = "127.0.0.1";
+          DNS = dns.local;
         };
         dhcpV4Config.UseDNS = false;
         dhcpV6Config.UseDNS = false;

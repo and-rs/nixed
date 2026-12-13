@@ -6,19 +6,24 @@
 }:
 let
   browserLimits = pkgs.callPackage ../browser/browser-limits { };
+  dns = import ../common/dns.nix;
   identity = "${config.users.users.and-rs.home}/.ssh/agenix-darwin";
   dnsmasqConf = pkgs.writeText "dnsmasq.conf" ''
-    listen-address=127.0.0.1
+    listen-address=${dns.local}
     port=53
-    server=1.1.1.3
+    server=${dns.upstream}
     no-resolv
     conf-file=/var/lib/browser-limits/dnsmasq.conf
   '';
 
-  dnsmasqWrapper = pkgs.writeShellScript "dnsmasq-wrapper" ''
-    ${browserLimits}/bin/browser-limits-rules dns \
+  dnsRules = pkgs.writeShellScript "browser-limits-dns-rules" ''
+    exec ${browserLimits}/bin/browser-limits-rules "$@" \
       --identity ${lib.escapeShellArg identity} \
-      --output /var/lib/browser-limits/dnsmasq.conf || exit 1
+      --output /var/lib/browser-limits/dnsmasq.conf
+  '';
+
+  dnsmasqWrapper = pkgs.writeShellScript "dnsmasq-wrapper" ''
+    ${dnsRules} dns || exit 1
     exec ${pkgs.dnsmasq}/bin/dnsmasq -k -C ${dnsmasqConf}
   '';
 in
@@ -29,7 +34,7 @@ in
   ];
 
   networking.dns = [
-    "127.0.0.1"
+    dns.local
   ];
 
   networking.knownNetworkServices = [
@@ -47,7 +52,24 @@ in
     };
   };
 
+  launchd.daemons.browser-limits-refresh = {
+    script = ''
+      changed=$(${dnsRules} dns-refresh) || exit 1
+      if [ "$changed" = changed ]; then
+        /bin/launchctl kickstart -k system/org.nixos.dnsmasq
+      fi
+    '';
+    serviceConfig = {
+      RunAtLoad = true;
+      StartInterval = 21600;
+      StandardErrorPath = "/var/log/browser-limits-refresh.log";
+    };
+  };
+
   system.activationScripts.postActivation.text = ''
+    mkdir -p /var/lib/browser-limits
+    chmod 0700 /var/lib/browser-limits
+
     echo "Reloading dnsmasq..."
     /bin/launchctl kickstart -k system/org.nixos.dnsmasq
   '';

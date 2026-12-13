@@ -6,77 +6,39 @@ import { createContext, runInContext } from "node:vm";
 
 const source = (name: string) =>
   readFileSync(join(import.meta.dirname, "src", "js", name), "utf8");
-const redirect = {
-  hosts: ["reddit.com", "www.reddit.com"],
-  paths: ["/", "/r/popular"],
-  to: "https://www.reddit.com/user/example/m/dev",
+const config = {
+  hosts: ["www.reddit.com", "old.reddit.com", "sh.reddit.com"],
+  allows: ["neovim", "NixOS", "C_Programming"],
+  multi: "https://www.reddit.com/r/c_programming+neovim+nixos",
 };
-const redirects = [redirect];
 const context = createContext({ URL });
 runInContext(source("logic.js"), context);
 const logic = context.BrowserLimits as typeof BrowserLimits;
 
-test("redirects cover root queries and popular without catching useful pages", () => {
+test("only listed subreddits, their posts, and their combos are allowed", () => {
   for (const url of [
-    "https://reddit.com/",
-    "https://www.reddit.com/?feed=home",
-    "https://www.reddit.com/r/popular/?geo=US",
+    "https://www.reddit.com/r/neovim/",
+    "https://www.reddit.com/r/NixOS",
+    "https://www.reddit.com/r/c_programming/top/?t=week",
+    "https://old.reddit.com/r/neovim/comments/abc123/title/",
+    config.multi,
+    "https://www.reddit.com/r/neovim+nixos/new/",
+    "https://www.reddit.com.evil.example/r/neovim/",
+    "https://example.com/r/neovim/",
   ]) {
-    assert.equal(logic.redirect(url, redirects), redirect.to);
+    assert.equal(logic.redirect(url, config), null);
   }
   for (const url of [
-    redirect.to,
+    "https://www.reddit.com/",
+    "https://www.reddit.com/r/popular/",
     "https://www.reddit.com/r/programming/",
-    "https://www.reddit.com.evil.example/",
+    "https://old.reddit.com/r/neovim+programming/",
+    "https://www.reddit.com/r/neovim+programminglanguages/",
+    "https://www.reddit.com/user/example/m/dev",
+    "https://sh.reddit.com/comments/abc123",
   ]) {
-    assert.equal(logic.redirect(url, redirects), null);
+    assert.equal(logic.redirect(url, config), config.multi);
   }
-});
-
-test("direct posts and communities use canonical metadata endpoints", () => {
-  assert.equal(
-    logic.metadataURL(
-      "https://www.reddit.com/r/example/comments/abc123/title/",
-    ),
-    "https://www.reddit.com/comments/abc123.json?raw_json=1&limit=1",
-  );
-  assert.equal(
-    logic.metadataURL("https://www.reddit.com/comments/abc123/"),
-    "https://www.reddit.com/comments/abc123.json?raw_json=1&limit=1",
-  );
-  assert.equal(
-    logic.metadataURL("https://www.reddit.com/r/example/new/"),
-    "https://www.reddit.com/r/example/about.json?raw_json=1",
-  );
-  assert.equal(
-    logic.metadataURL("https://www.reddit.com/user/example/"),
-    "https://www.reddit.com/user/example/about.json?raw_json=1",
-  );
-  assert.equal(
-    logic.metadataURL("https://www.reddit.com/u/example/comments/"),
-    "https://www.reddit.com/user/example/about.json?raw_json=1",
-  );
-  assert.equal(logic.metadataURL(redirect.to), null);
-});
-
-test("NSFW metadata supports post and community fields and rejects unknown data", () => {
-  assert.equal(
-    logic.nsfwMetadata([{ data: { children: [{ data: { over_18: true } }] } }]),
-    true,
-  );
-  assert.equal(logic.nsfwMetadata({ data: { over18: false } }), false);
-  assert.equal(
-    logic.nsfwMetadata({ data: { subreddit: { over_18: true } } }),
-    true,
-  );
-  assert.throws(
-    () => logic.nsfwMetadata({ data: {} }),
-    /Missing NSFW metadata/,
-  );
-  assert.throws(
-    () => logic.nsfwMetadata({ data: { over18: "false" } }),
-    /Missing NSFW metadata/,
-  );
 });
 
 test("worker only relays top-level Reddit navigation to the content script", async () => {
@@ -91,6 +53,8 @@ test("worker only relays top-level Reddit navigation to the content script", asy
   };
   const sandbox = createContext({
     URL,
+    browserLimitsConfig: config,
+    importScripts: () => undefined,
     chrome: {
       webNavigation: {
         onHistoryStateUpdated: { addListener },
@@ -110,7 +74,7 @@ test("worker only relays top-level Reddit navigation to the content script", asy
     listener({
       frameId: 0,
       tabId: 42,
-      url: "https://www.reddit.com/?feed=home",
+      url: "https://old.reddit.com/?feed=home",
     });
     listener({ frameId: 1, tabId: 42, url: "https://www.reddit.com/" });
     listener({
@@ -130,22 +94,15 @@ type Removable = { remove(): void };
 type Marker = Removable | { closest(): Removable };
 type PageOptions = {
   url?: string;
-  metadata?: unknown;
-  failed?: boolean;
   gate?: boolean;
   markers?: Marker[];
-  rootPresent?: boolean;
 };
 
 function page({
-  url = redirect.to,
-  metadata = { data: { over18: false } },
-  failed = false,
+  url = "https://www.reddit.com/r/neovim/",
   gate = false,
   markers = [],
-  rootPresent = true,
 }: PageOptions = {}) {
-  const attributes = new Set<string>();
   const navigations: string[] = [];
   let observer: (() => void) | undefined;
   let message: ((value: { type: string }) => void) | undefined;
@@ -153,16 +110,7 @@ function page({
     href: url,
     replace: (target: string) => navigations.push(target),
   };
-  const root = {
-    toggleAttribute(name: string, present: boolean) {
-      if (present) attributes.add(name);
-      else attributes.delete(name);
-    },
-  };
-  let documentElement: typeof root | null = root;
-  if (!rootPresent) documentElement = null;
   const document = {
-    documentElement,
     querySelector: () => {
       if (gate) return {};
       return null;
@@ -173,23 +121,15 @@ function page({
     URL,
     document,
     location,
-    AbortController,
-    setTimeout,
-    clearTimeout,
-    browserLimitsConfig: { redirects },
+    browserLimitsConfig: config,
     chrome: {
       runtime: {
-        getURL: (name: string) => `chrome-extension://boundaries/${name}`,
         onMessage: {
           addListener: (callback: NonNullable<typeof message>) => {
             message = callback;
           },
         },
       },
-    },
-    fetch: async () => {
-      if (failed) throw new Error("Offline");
-      return { ok: true, json: async () => metadata };
     },
     MutationObserver: class {
       constructor(callback: () => void) {
@@ -212,15 +152,10 @@ function page({
   const notifyMutation = observer;
   const notifyMessage = message;
   return {
-    attributes,
     navigations,
     location,
     mutate: notifyMutation,
     message: () => notifyMessage({ type: "browser-limits-navigation" }),
-    attachRoot() {
-      document.documentElement = root;
-      notifyMutation();
-    },
   };
 }
 
@@ -236,86 +171,33 @@ test("marked cards are removed rather than blurred, including inserted cards", (
   assert.deepEqual(current.navigations, []);
 });
 
-test("direct NSFW community blocks without a reveal action", async () => {
-  const current = page({
-    url: "https://www.reddit.com/r/example/",
-    metadata: { data: { over18: true } },
-  });
-  assert.equal(current.attributes.has("data-browser-limits-ready"), false);
-  await flush();
-  assert.deepEqual(current.navigations, [
-    "chrome-extension://boundaries/blocked.html",
-  ]);
-  assert.equal(current.attributes.has("data-browser-limits-ready"), false);
+test("a non-allowed Reddit page goes to the board on load", () => {
+  const current = page({ url: "https://www.reddit.com/r/programming/" });
+  assert.deepEqual(current.navigations, [config.multi]);
 });
 
-test("verified safe community becomes visible", async () => {
-  const current = page({ url: "https://www.reddit.com/r/example/" });
-  await flush();
-  assert.equal(current.attributes.has("data-browser-limits-ready"), true);
-  assert.deepEqual(current.navigations, []);
-});
-
-test("late document roots stay hidden until verification completes", async () => {
-  const current = page({
-    url: "https://www.reddit.com/r/example/",
-    rootPresent: false,
-  });
-  current.attachRoot();
-  assert.equal(current.attributes.has("data-browser-limits-ready"), false);
-  await flush();
-  assert.equal(current.attributes.has("data-browser-limits-ready"), true);
-  const feed = page({ rootPresent: false });
-  feed.attachRoot();
-  assert.equal(feed.attributes.has("data-browser-limits-ready"), true);
-});
-
-test("metadata failure and malformed responses fail closed", async () => {
-  for (const options of [{ failed: true }, { metadata: { data: {} } }]) {
-    const current = page({
-      url: "https://www.reddit.com/r/example/",
-      ...options,
-    });
-    await flush();
-    assert.deepEqual(current.navigations, [
-      "chrome-extension://boundaries/blocked.html",
-    ]);
-    assert.equal(current.attributes.has("data-browser-limits-ready"), false);
-  }
-});
-
-test("Reddit age gates have no bypass", () => {
-  const current = page({ gate: true });
-  assert.deepEqual(current.navigations, [
-    "chrome-extension://boundaries/blocked.html",
-  ]);
-});
-
-test("SPA navigation redirects home and checks newly visited communities", async () => {
-  const home = page();
-  home.location.href = "https://www.reddit.com/?feed=home";
-  home.message();
-  assert.deepEqual(home.navigations, [redirect.to]);
-  assert.equal(home.attributes.has("data-browser-limits-ready"), false);
-  const community = page({ metadata: { data: { over18: true } } });
-  community.location.href = "https://www.reddit.com/r/example/";
-  community.message();
-  await flush();
-  assert.deepEqual(community.navigations, [
-    "chrome-extension://boundaries/blocked.html",
-  ]);
-});
-
-test("stale metadata cannot block a subsequent safe navigation", async () => {
-  const current = page({
-    url: "https://www.reddit.com/r/example/",
-    metadata: { data: { over18: true } },
-  });
-  current.location.href = redirect.to;
+test("SPA navigation to a non-allowed subreddit goes to the board once", () => {
+  const current = page();
+  current.location.href = "https://www.reddit.com/r/programming/";
   current.message();
-  await flush();
+  assert.deepEqual(current.navigations, [config.multi]);
+  current.message();
+  current.mutate();
+  assert.deepEqual(current.navigations, [config.multi]);
+});
+
+test("SPA navigation to the board or another allowed sub stays put", () => {
+  const current = page();
+  current.location.href = config.multi;
+  current.message();
+  current.location.href = "https://www.reddit.com/r/nixos/comments/abc/title/";
+  current.message();
   assert.deepEqual(current.navigations, []);
-  assert.equal(current.attributes.has("data-browser-limits-ready"), true);
+});
+
+test("NSFW gates have no reveal action", () => {
+  const current = page({ gate: true });
+  assert.deepEqual(current.navigations, [config.multi]);
 });
 
 test("manifest exposes no action, options, or reveal controls", () => {
@@ -325,6 +207,7 @@ test("manifest exposes no action, options, or reveal controls", () => {
   assert.equal(manifest.action, undefined);
   assert.equal(manifest.options_ui, undefined);
   assert.equal(manifest.options_page, undefined);
+  assert.equal(manifest.web_accessible_resources, undefined);
   assert.equal(manifest.background.service_worker, "js/background.js");
   assert.deepEqual(manifest.content_scripts[0].js, [
     "config.js",

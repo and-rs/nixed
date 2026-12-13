@@ -13,11 +13,13 @@ import { join } from "node:path";
 import { type TestContext, test } from "node:test";
 import { atomicText } from "../atomic-text.js";
 import {
+  adultDomains,
   blockedDomains,
   browserRules,
   deployExtension,
   dnsConfig,
   main,
+  multiURL,
   refresh,
   validate,
 } from "./rules.js";
@@ -29,13 +31,7 @@ function fixture() {
       proxies: { domains: ["proxy.example"] },
       reviewed_search: { domains: ["search.example"], updated: "2026-11-17" },
     },
-    redirects: [
-      {
-        hosts: ["reddit.com", "www.reddit.com"],
-        paths: ["/", "/r/popular"],
-        to: "https://www.reddit.com/user/example/m/dev",
-      },
-    ],
+    allowed_subreddits: ["neovim", "NixOS", "C_Programming"],
     safe_search: {
       google_domains: ["google.com", "www.google.com"],
       google_ips: ["216.239.38.120", "2001:4860:4802:32::78"],
@@ -52,6 +48,22 @@ function temporary(t: TestContext) {
   return root;
 }
 
+function regex(pattern: string | undefined) {
+  assert.ok(pattern);
+  // RE2 supports the inline (?i) flag; JavaScript uses RegExp's flags.
+  return new RegExp(pattern.replace(/^\(\?i\)/, ""), "i");
+}
+
+function allowPatterns(rules: ReturnType<typeof validate>) {
+  return browserRules(rules)
+    .filter((rule) => rule.action.type === "allow")
+    .map((rule) => regex(rule.condition.regexFilter));
+}
+
+function allowsAny(patterns: RegExp[], url: string) {
+  return patterns.some((pattern) => pattern.test(url));
+}
+
 test("browser and DNS share domain rules and SafeSearch uses IPv4 and IPv6", () => {
   const rules = validate(fixture());
   assert.deepEqual(blockedDomains(rules), [
@@ -59,7 +71,7 @@ test("browser and DNS share domain rules and SafeSearch uses IPv4 and IPv6", () 
     "proxy.example",
     "search.example",
   ]);
-  const config = dnsConfig(rules);
+  const config = dnsConfig(rules, []);
   assert.match(config, /local=\/blocked\.example\/\n/);
   assert.match(config, /local=\/proxy\.example\/\n/);
   assert.match(
@@ -73,32 +85,79 @@ test("browser and DNS share domain rules and SafeSearch uses IPv4 and IPv6", () 
   );
 });
 
-test("redirects match exact hosts and literal paths", () => {
-  const pattern = browserRules(validate(fixture()))[1]?.condition.regexFilter;
-  assert.ok(pattern);
-  const regex = new RegExp(pattern);
+test("the board is a sorted, account-free multireddit URL", () => {
+  const rules = validate(fixture());
+  assert.equal(
+    multiURL(rules),
+    "https://www.reddit.com/r/c_programming+neovim+nixos",
+  );
+  const action = browserRules(rules)[1]?.action;
+  assert.ok(action?.type === "redirect");
+  assert.equal(action.redirect.url, multiURL(rules));
+});
+
+test("allow rules match only allowed subreddits, their posts, and combos", () => {
+  const rules = validate(fixture());
+  const allow = allowPatterns(rules);
+  for (const url of [
+    "https://www.reddit.com/r/neovim/",
+    "https://www.reddit.com/r/NixOS",
+    "https://www.reddit.com/r/c_programming/top/?t=week",
+    "https://old.reddit.com/r/neovim/comments/abc123/title/",
+    "https://www.reddit.com/r/neovim+nixos+c_programming/new/",
+    multiURL(rules),
+    `${multiURL(rules)}/`,
+    "https://reddit.com:443/r/neovim?feed=home",
+  ])
+    assert.ok(allowsAny(allow, url), url);
+  for (const url of [
+    "https://www.reddit.com/",
+    "https://old.reddit.com/r/popular/",
+    "https://www.reddit.com/r/programminglanguages/",
+    "https://www.reddit.com/r/neovimevil/",
+    "https://www.reddit.com/user/example/m/dev",
+    "https://www.reddit.com.evil.example/r/neovim/",
+    "https://evil.example/?https://www.reddit.com/r/neovim/",
+  ])
+    assert.ok(!allowsAny(allow, url), url);
+});
+
+test("regex filters stay small and rule IDs are unique", () => {
+  const generated = browserRules(validate(fixture()));
+  const ids = generated.map((rule) => rule.id);
+  assert.equal(new Set(ids).size, generated.length);
+  for (const rule of generated) {
+    if (rule.condition.regexFilter)
+      assert.ok(
+        rule.condition.regexFilter.length < 256,
+        rule.condition.regexFilter,
+      );
+  }
+});
+
+test("catch-all redirect covers every other Reddit page", () => {
+  const redirect = regex(
+    browserRules(validate(fixture()))[1]?.condition.regexFilter,
+  );
   for (const url of [
     "https://reddit.com/",
     "https://www.reddit.com/?feed=home",
-    "https://www.reddit.com/r/popular",
-    "https://www.reddit.com/r/popular/?geo=US",
-    "http://www.reddit.com/",
-    "https://www.reddit.com:443/",
-  ])
-    assert.match(url, regex);
-  for (const url of [
-    "https://www.reddit.com/r/programming/",
+    "https://old.reddit.com/r/popular/",
     "https://www.reddit.com/user/example/m/dev",
-    "https://www.reddit.com/r/popular/comments/123/title",
-    "https://www.reddit.com.evil.example/",
-    "https://evil.example/?https://reddit.com/",
+    "http://sh.reddit.com:443/comments/abc123",
   ])
-    assert.doesNotMatch(url, regex);
+    assert.match(url, redirect);
+  for (const url of [
+    "https://www.reddit.com.evil.example/",
+    "https://evil.example/?https://www.reddit.com/",
+  ])
+    assert.doesNotMatch(url, redirect);
 });
 
-test("invalid domains, retained services, redirect cycles and nonpublic addresses are rejected", () => {
+test("invalid domains, subreddits and nonpublic addresses are rejected", () => {
   for (const host of [
     "reddit.com",
+    "old.reddit.com",
     "instagram.com",
     "google.com",
     "duckduckgo.com",
@@ -111,11 +170,11 @@ test("invalid domains, retained services, redirect cycles and nonpublic addresse
     rules.blocked_domains.push(host);
     assert.throws(() => validate(rules), /domain|retained service/i);
   }
-  const rules = fixture();
-  rules.redirects = [
-    { hosts: ["www.reddit.com"], paths: ["/"], to: "https://www.reddit.com/" },
-  ];
-  assert.throws(() => validate(rules), /must not redirect again/);
+  for (const name of ["r/bad", "bad-name", "bad name", "a".repeat(22)]) {
+    const rules = fixture();
+    rules.allowed_subreddits.push(name);
+    assert.throws(() => validate(rules), /Invalid subreddit name/);
+  }
   for (const ip of [
     "127.0.0.1",
     "100.64.0.1",
@@ -129,29 +188,71 @@ test("invalid domains, retained services, redirect cycles and nonpublic addresse
   }
 });
 
+test("adult feed is validated before it reaches dnsmasq", () => {
+  const domains = Array.from({ length: 1000 }, (_, i) => `adult-${i}.example`);
+  assert.equal(adultDomains(domains.join("\n")).length, 1000);
+  assert.throws(() => adultDomains("adult.example"), /Unexpectedly small/);
+  assert.throws(
+    () => adultDomains(`${domains.join("\n")}\nbad.example/\nserver=8.8.8.8`),
+    /Invalid domain/,
+  );
+});
+
+test("adult domains are added to the DNS config", () => {
+  const config = dnsConfig(validate(fixture()), ["adult.example"]);
+  assert.match(config, /local=\/adult\.example\/\n/);
+});
+
+test("the adult feed cannot block the board or SafeSearch pins", () => {
+  const rules = fixture();
+  rules.safe_search.google_domains.push("www.google.co.uk");
+  const config = dnsConfig(validate(rules), [
+    "reddit.com",
+    "www.reddit.com",
+    "google.com",
+    "google.co.uk",
+    "duckduckgo.com",
+    "adult.example",
+  ]);
+  assert.doesNotMatch(
+    config,
+    /local=\/(?:(?:reddit|www\.reddit|google|duckduckgo)\.com|google\.co\.uk)\//,
+  );
+  assert.match(config, /local=\/adult\.example\/\n/);
+  assert.match(config, /host-record=www\.google\.co\.uk,/);
+});
+
 test("extension deployment is stable, private, and idempotent", (t) => {
   const root = temporary(t);
   const source = join(root, "source");
   const output = join(root, "extension");
   mkdirSync(source);
-  writeFileSync(join(source, "manifest.json"), '{"manifest_version":3}');
+  writeFileSync(
+    join(source, "manifest.json"),
+    readFileSync(join(import.meta.dirname, "src", "manifest.json")),
+  );
   mkdirSync(join(source, "js"));
   writeFileSync(join(source, "js", "logic.js"), "// source");
   const rules = validate(fixture());
   deployExtension(rules, source, output);
-  const contents = () =>
-    Object.fromEntries(
-      ["manifest.json", "config.js", "rules.json", "js/logic.js"].map(
-        (name) => [name, readFileSync(join(output, name), "utf8")],
-      ),
-    );
+  const contents = () => ({
+    manifest: readFileSync(join(output, "manifest.json"), "utf8"),
+    config: readFileSync(join(output, "config.js"), "utf8"),
+    rules: readFileSync(join(output, "rules.json"), "utf8"),
+    logic: readFileSync(join(output, "js/logic.js"), "utf8"),
+  });
   const before = contents();
   deployExtension(rules, source, output);
   assert.deepEqual(contents(), before);
+  const manifest = JSON.parse(before.manifest);
+  assert.ok(
+    manifest.content_scripts[0].matches.includes("*://old.reddit.com/*"),
+  );
   assert.equal(statSync(output).mode & 0o777, 0o700);
   assert.equal(statSync(join(output, "config.js")).mode & 0o777, 0o600);
-  assert.equal(before["js/logic.js"], "// source");
-  assert.equal(before["rules.json"], JSON.stringify(browserRules(rules)));
+  assert.equal(before.logic, "// source");
+  assert.equal(before.rules, JSON.stringify(browserRules(rules)));
+  assert.match(before.config, /"multi":"https:\/\/www\.reddit\.com\/r\//);
 });
 
 test("atomic replacement leaves just the new file", (t) => {
@@ -164,6 +265,10 @@ test("atomic replacement leaves just the new file", (t) => {
 });
 
 function snapshot(url: string) {
+  if (url.includes("hagezi") && url.includes("nsfw"))
+    return Array.from({ length: 1000 }, (_, i) => `adult-${i}.example`).join(
+      "\n",
+    );
   if (url.includes("hagezi"))
     return Array.from({ length: 100 }, (_, i) => `engine-${i}.example`).join(
       "\n",
@@ -181,10 +286,10 @@ function snapshot(url: string) {
         `google.${String.fromCharCode(97 + Math.floor(i / 26), 97 + (i % 26))}`,
     ).join("\n");
   }
-  return JSON.stringify({ Status: 0, Answer: [{ type: 1, data: "1.1.1.3" }] });
+  return JSON.stringify({ Status: 0, Answer: [{ type: 1, data: "1.1.1.1" }] });
 }
 
-test("refresh preserves reviewed search engine blocks", async () => {
+test("refresh preserves reviewed search engine blocks and allowlist", async () => {
   const original = fixture();
   const updated = await refresh(validate(original), (url) =>
     Promise.resolve(new Response(snapshot(url))),
@@ -193,7 +298,8 @@ test("refresh preserves reviewed search engine blocks", async () => {
     updated.sources?.reviewed_search,
     original.sources.reviewed_search,
   );
-  assert.match(dnsConfig(updated), /local=\/search\.example\/\n/);
+  assert.deepEqual(updated.allowed_subreddits, original.allowed_subreddits);
+  assert.match(dnsConfig(updated, []), /local=\/search\.example\/\n/);
   assert.ok(
     browserRules(updated)[0]?.condition.requestDomains?.includes(
       "search.example",
@@ -227,12 +333,89 @@ test("late refresh failure keeps the old ciphertext", async (t) => {
   assert.equal(readFileSync(encrypted, "utf8"), "previous encrypted rules");
 });
 
-test("decryption and DNS validation failures leave working files intact", async (t) => {
+test("failed downloads and validation keep the working DNS config and cache", async (t) => {
+  const config = join(temporary(t), "dnsmasq.conf");
+  const cache = `${config}.adult-domains`;
+  const args = ["--encrypted", "/unused", "dns-refresh", "--output", config];
+  writeFileSync(config, "previous working config");
+  writeFileSync(cache, "previous cached feed");
+  await assert.rejects(
+    main(
+      args,
+      () => JSON.stringify(fixture()),
+      () => Promise.reject(new Error("Adult feed download failed")),
+    ),
+    /Adult feed download failed/,
+  );
+  await assert.rejects(
+    main(
+      args,
+      (name) => {
+        if (name === "dnsmasq") throw new Error("dnsmasq failed");
+        return JSON.stringify(fixture());
+      },
+      (url) => Promise.resolve(new Response(snapshot(url))),
+    ),
+    /dnsmasq failed/,
+  );
+  assert.equal(readFileSync(config, "utf8"), "previous working config");
+  assert.equal(readFileSync(cache, "utf8"), "previous cached feed");
+});
+
+test("an offline upgrade keeps the legacy config until a feed is cached", async (t) => {
+  const config = join(temporary(t), "dnsmasq.conf");
+  const legacy =
+    "# Generated from encrypted browser limits rules; do not edit.\nlocal=/adult.example/\n";
+  writeFileSync(config, legacy);
+  await main(
+    ["--encrypted", "/unused", "dns", "--output", config],
+    () => JSON.stringify(fixture()),
+    () => assert.fail("DNS startup must not fetch"),
+  );
+  assert.equal(readFileSync(config, "utf8"), legacy);
+});
+
+test("first boot without the adult feed still writes a usable config", async (t) => {
+  const output = join(temporary(t), "dnsmasq.conf");
+  await main(
+    ["--encrypted", "/unused", "dns", "--output", output],
+    () => JSON.stringify(fixture()),
+    () => assert.fail("DNS startup must not fetch"),
+  );
+  const text = readFileSync(output, "utf8");
+  assert.match(text, /local=\/blocked\.example\/\n/);
+  assert.match(text, /host-record=www\.google\.com,/);
+  assert.doesNotMatch(text, /adult-\d+\.example/);
+});
+
+test("DNS refresh requests a restart only when rules differ", async (t) => {
+  const output = join(temporary(t), "dnsmasq.conf");
+  const rules = fixture();
+  const run = () => JSON.stringify(rules);
+  const args = ["--encrypted", "/unused", "--output", output];
+  const fetchFeed = (url: string) =>
+    Promise.resolve(new Response(snapshot(url)));
+  const apply = () =>
+    main([...args, "dns"], run, () =>
+      assert.fail("DNS startup must not fetch"),
+    );
+
+  await apply();
+  assert.equal(await main([...args, "dns-refresh"], run, fetchFeed), "changed");
+  assert.doesNotMatch(readFileSync(output, "utf8"), /adult-0\.example/);
+
+  rules.blocked_domains.push("new-local-block.example");
+  await apply();
+  const text = readFileSync(output, "utf8");
+  assert.match(text, /local=\/adult-0\.example\/\n/);
+  assert.match(text, /local=\/new-local-block\.example\/\n/);
+  assert.equal(await main([...args, "dns-refresh"], run, fetchFeed), undefined);
+});
+
+test("decryption failure leaves the deployed extension intact", async (t) => {
   const output = temporary(t);
   const manifest = join(output, "manifest.json");
-  const config = join(output, "dnsmasq.conf");
   writeFileSync(manifest, "previous working extension");
-  writeFileSync(config, "previous working config");
   await assert.rejects(
     main(
       [
@@ -251,12 +434,4 @@ test("decryption and DNS validation failures leave working files intact", async 
     /age failed/,
   );
   assert.equal(readFileSync(manifest, "utf8"), "previous working extension");
-  await assert.rejects(
-    main(["--encrypted", "/unused", "dns", "--output", config], (name) => {
-      if (name === "dnsmasq") throw new Error("dnsmasq failed");
-      return JSON.stringify(fixture());
-    }),
-    /dnsmasq failed/,
-  );
-  assert.equal(readFileSync(config, "utf8"), "previous working config");
 });

@@ -9,6 +9,7 @@
   name,
   browser,
   systemRegistry ? null,
+  browserLimits ? null,
 }:
 let
   pageNavigation = callPackage ./page-navigation { };
@@ -121,7 +122,7 @@ writeShellApplication {
 
     publish() {
       local source=$1 destination=$2 temporary="$2.''${work##*/}.tmp"
-      "''${privileged[@]}" install -D -m 0644 -- "$source" "$temporary"
+      "''${privileged[@]}" install -D -m "''${3:-0644}" -- "$source" "$temporary"
       "''${privileged[@]}" mv -fT -- "$temporary" "$destination"
     }
 
@@ -131,7 +132,7 @@ writeShellApplication {
 
       if [[ -f "$extension.crx" ]]; then
         crx=$(jq -er '.external_crx' "$extension.json")
-        publish "$extension.crx" "$crx"
+        publish "$extension.crx" "$crx" "''${2:-0644}"
         publish "$extension.json" "$registry/$id.json"
       fi
 
@@ -150,6 +151,17 @@ writeShellApplication {
     pack tab-search ${tabSearch}/share/tab-search
     deploy page-navigation
     deploy tab-search
+
+    ${
+      if browserLimits != null then
+        ''
+          ${browserLimits}/bin/browser-limits-rules extension --output "$work/limits-source" >/dev/null
+          pack browser-limits "$work/limits-source"
+          deploy browser-limits 0600
+        ''
+      else
+        ""
+    }
     ${
       if systemRegistry != null then
         "echo 'Chrome extensions installed. Restart Chrome to pick them up.'"
