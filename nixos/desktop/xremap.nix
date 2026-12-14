@@ -67,6 +67,7 @@ in
         {
           name = "emacs_macos";
           application.not = [
+            "dev.zellij.Zellij"
             "com.mitchellh.ghostty"
             "com.mitchellh.ghostty-debug"
             "steam_app_813780"

@@ -12,6 +12,7 @@ with pkgs;
   fzf
   tmux
   zellij
+  alacritty
   direnv
   zoxide
   oh-my-posh
