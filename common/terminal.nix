@@ -5,6 +5,7 @@ with pkgs;
   inputs.revdiff.packages.${stdenv.hostPlatform.system}.default
   (callPackage "${inputs.direnv-instant}/default.nix" { })
   (callPackage ../browser/browser-theme { })
+  antigravity-cli
   bob-nvim
   kakoune
   chezmoi

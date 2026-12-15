@@ -65,7 +65,7 @@ with pkgs;
   zig-shell-completions
 
   c3c
-  c3-lsp
+  c3ls
 
   nufmt
 

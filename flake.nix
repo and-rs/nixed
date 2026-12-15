@@ -66,6 +66,7 @@
         tmux = stable.legacyPackages.${final.stdenv.hostPlatform.system}.tmux;
         corepack = stable.legacyPackages.${final.stdenv.hostPlatform.system}.corepack;
         bob-nvim = final.callPackage ./common/bob.nix { inherit (prev) bob-nvim; };
+        c3ls = final.callPackage ./common/c3ls.nix { };
         mactahoe-gtk-theme =
           let
             release = "https://raw.githubusercontent.com/vinceliuice/MacTahoe-gtk-theme/2026-09-10/release";
