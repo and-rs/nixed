@@ -64,6 +64,9 @@ with pkgs;
   anyzig
   zig-shell-completions
 
+  c3c
+  c3-lsp
+
   nufmt
 
   clang-tools
