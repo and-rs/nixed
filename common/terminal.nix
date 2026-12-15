@@ -7,15 +7,14 @@ with pkgs;
   (callPackage ../browser/browser-theme { })
   antigravity-cli
   bob-nvim
-  kakoune
-  chezmoi
+  exercism
 
   fzf
   tmux
   zellij
-  alacritty
   direnv
   zoxide
+  alacritty
   oh-my-posh
 
   ocamlformat
@@ -24,7 +23,6 @@ with pkgs;
 
   pandoc
   nushell
-  topiary
   carapace
 
   age
@@ -35,11 +33,11 @@ with pkgs;
   fastfetch
   worktrunk
   hyperfine
+  chezmoi
   cbonsai
   cmatrix
   ripgrep
   slides
-  dotbot
   tokei
   unzip
   delta
