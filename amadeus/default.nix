@@ -45,6 +45,7 @@ pkgs.symlinkJoin {
     pkgs.playerctl
     pkgs.pwvucontrol
     hostIntegratedGoogleChrome
+    pkgs.spotify
     (pkgs.callPackage ../browser/install-crx.nix {
       name = "amadeus-chrome-extensions";
       browser = "${pkgs.google-chrome}/bin/google-chrome-stable";
