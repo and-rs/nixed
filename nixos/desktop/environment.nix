@@ -51,12 +51,6 @@ in
     niri.useNautilus = true;
     hyprlock.enable = true;
     niri.enable = true;
-    steam = {
-      enable = true;
-      remotePlay.openFirewall = true;
-      dedicatedServer.openFirewall = true;
-      localNetworkGameTransfers.openFirewall = true;
-    };
   };
 
   environment.sessionVariables = {

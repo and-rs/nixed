@@ -13,6 +13,7 @@
 
     ./apps/nixos-utils.nix
     ./apps/packages.nix
+    ./apps/steam.nix
 
     ./desktop/directories.nix
     ./desktop/environment.nix
