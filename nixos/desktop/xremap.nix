@@ -69,7 +69,6 @@ in
           application.not = [
             "imv"
             "krato"
-            "dev.zellij.Zellij"
             "com.mitchellh.ghostty"
             "com.mitchellh.ghostty-debug"
             "steam_app_813780"

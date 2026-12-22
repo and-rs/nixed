@@ -11,7 +11,6 @@ with pkgs;
 
   fzf
   tmux
-  zellij
   direnv
   zoxide
   alacritty
