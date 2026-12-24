@@ -4,6 +4,7 @@
   inputs = {
     obs-rev.url = "github:nixos/nixpkgs/2fc6539b481e1d2569f25f8799236694180c0993";
     nixpkgs.url = "github:nixos/nixpkgs/nixos-unstable";
+    nix-cachyos-kernel.url = "github:xddxdd/nix-cachyos-kernel/release";
     polkitz.url = "github:and-rs/polkitz";
     stable.url = "github:nixos/nixpkgs/nixos-25.11";
     revdiff = {

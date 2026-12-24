@@ -1,4 +1,10 @@
-{ pkgs, config, ... }:
+{
+  pkgs,
+  config,
+  inputs,
+  linuxSystem,
+  ...
+}:
 let
   asusGpuBoot = pkgs.writeShellApplication {
     name = "asus-gpu-boot";
@@ -174,7 +180,13 @@ in
     AttrKeyboardIntegration=internal
   '';
 
-  boot.kernelPackages = pkgs.linuxPackages_xanmod_stable;
+  # Test the ASUS keyboard HID reset-resume fix included in Linux 7.4.
+  boot.kernelPackages = inputs.nix-cachyos-kernel.legacyPackages.${linuxSystem}.linuxPackages-cachyos-latest;
+
+  systemd.tmpfiles.rules = [
+    # Cap Intel CPU boost at the setting tested in GravityMark.
+    "w /sys/devices/system/cpu/intel_pstate/max_perf_pct - - - - 70"
+  ];
 
   # for virtual OBS camera
   boot.extraModulePackages = with config.boot.kernelPackages; [

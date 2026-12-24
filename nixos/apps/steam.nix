@@ -17,7 +17,10 @@ let
     name = "brawlhalla-profile";
     runtimeInputs = [
       config.programs.gamemode.package
+      pkgs.jq
       pkgs.mangohud
+      pkgs.niri
+      pkgs.util-linux
     ];
     text = ''
       usage() {
@@ -31,6 +34,7 @@ let
         --dxvk-low-latency Limit the DXVK frame queue to one frame
         --gamemode         Run with GameMode
         --mangohud         Show FPS and frame times using MangoHud
+      Requires niri VRR on the internal display.
       EOF
       }
 
@@ -72,7 +76,38 @@ let
 
       if "$use_gamemode"; then wrappers+=(gamemoderun); fi
       if "$use_mangohud"; then wrappers+=(mangohud); fi
-      exec "''${wrappers[@]}" "$@" "''${game_args[@]}"
+
+      output=eDP-1
+      if [[ -z ''${NIRI_SOCKET:-} || -z ''${XDG_RUNTIME_DIR:-} ]]; then
+        echo 'Brawlhalla requires a niri session for VRR.' >&2
+        exit 1
+      fi
+      exec 9>"$XDG_RUNTIME_DIR/brawlhalla-vrr.lock"
+      if ! flock -n 9; then
+        echo 'Another Brawlhalla launch is managing VRR.' >&2
+        exit 1
+      fi
+      if ! outputs=$(niri msg --json outputs) ||
+        ! jq -e --arg output "$output" '.[$output].vrr_supported' <<< "$outputs" >/dev/null; then
+        echo "Brawlhalla requires a VRR-capable niri output ($output)." >&2
+        exit 1
+      fi
+      if ! jq -e --arg output "$output" '.[$output].vrr_enabled' <<< "$outputs" >/dev/null; then
+        niri msg output "$output" vrr on
+        trap 'niri msg output "$output" vrr off || true' EXIT
+      fi
+
+      stop_game() {
+        kill -TERM "$game_pid" 2>/dev/null || true
+        wait "$game_pid" || true
+        exit "$1"
+      }
+
+      "''${wrappers[@]}" "$@" "''${game_args[@]}" 9>&- <&0 &
+      game_pid=$!
+      trap 'stop_game 130' INT
+      trap 'stop_game 143' TERM
+      wait "$game_pid"
     '';
   };
 in
