@@ -1,20 +1,16 @@
 {
   config,
-  lib,
   pkgs,
   ...
 }:
 let
-  brawlhallaFps = 165;
-  brawlhallaFlags = [ ];
-
-  dxvkConfig = pkgs.writeText "brawlhalla-dxvk.conf" ''
+  dxvkConfig = pkgs.writeText "steam-tune-dxvk.conf" ''
     dxgi.maxFrameLatency = 1
     d3d9.maxFrameLatency = 1
   '';
 
-  brawlhallaProfile = pkgs.writeShellApplication {
-    name = "brawlhalla-profile";
+  steamTune = pkgs.writeShellApplication {
+    name = "steam-tune";
     runtimeInputs = [
       config.programs.gamemode.package
       pkgs.jq
@@ -25,34 +21,34 @@ let
     text = ''
       usage() {
         cat <<'EOF'
-      Usage: brawlhalla-profile [options] [--] COMMAND [ARGS...]
-      Steam: /run/current-system/sw/bin/brawlhalla-profile [options] %command%
+      Usage: steam-tune [options] [--] COMMAND [ARGS...]
+      Steam: /run/current-system/sw/bin/steam-tune [options] -- %command% [GAME_ARGS...]
 
-        --triplebuffer     Pass Brawlhalla's -triplebuffer option
         --wined3d          Use WineD3D (OpenGL) instead of DXVK
         --wayland          Request native Wayland (GE-Proton or CachyOS Proton)
         --dxvk-low-latency Limit the DXVK frame queue to one frame
         --gamemode         Run with GameMode
         --mangohud         Show FPS and frame times using MangoHud
-      Requires niri VRR on the internal display.
+        --vrr[=OUTPUT]     Enable niri VRR for this launch (default output: eDP-1)
       EOF
       }
 
-      set -- ${lib.escapeShellArgs brawlhallaFlags} "$@"
-      game_args=(-setfps ${toString brawlhallaFps})
       wrappers=()
       use_gamemode=false
       use_mangohud=false
       tune_dxvk=false
+      output=
 
       while (($#)); do
         case "$1" in
-          --triplebuffer) game_args+=(-triplebuffer) ;;
           --wined3d) export PROTON_USE_WINED3D=1 ;;
           --wayland) export PROTON_ENABLE_WAYLAND=1 ;;
           --dxvk-low-latency) tune_dxvk=true ;;
           --gamemode) use_gamemode=true ;;
           --mangohud) use_mangohud=true ;;
+          --vrr) output=eDP-1 ;;
+          --vrr=) echo '--vrr= requires an output name.' >&2; exit 2 ;;
+          --vrr=*) output="''${1#*=}" ;;
           --help) usage; exit 0 ;;
           --) shift; break ;;
           -*) printf 'Unknown option: %s\n' "$1" >&2; exit 2 ;;
@@ -77,36 +73,43 @@ let
       if "$use_gamemode"; then wrappers+=(gamemoderun); fi
       if "$use_mangohud"; then wrappers+=(mangohud); fi
 
-      output=eDP-1
+      if [[ -z "$output" ]]; then
+        exec "''${wrappers[@]}" "$@"
+      fi
+
       if [[ -z ''${NIRI_SOCKET:-} || -z ''${XDG_RUNTIME_DIR:-} ]]; then
-        echo 'Brawlhalla requires a niri session for VRR.' >&2
+        echo '--vrr requires a niri session.' >&2
         exit 1
       fi
-      exec 9>"$XDG_RUNTIME_DIR/brawlhalla-vrr.lock"
+      exec 9>"$XDG_RUNTIME_DIR/steam-tune-vrr.lock"
       if ! flock -n 9; then
-        echo 'Another Brawlhalla launch is managing VRR.' >&2
+        echo 'Another steam-tune launch is managing VRR.' >&2
         exit 1
       fi
       if ! outputs=$(niri msg --json outputs) ||
         ! jq -e --arg output "$output" '.[$output].vrr_supported' <<< "$outputs" >/dev/null; then
-        echo "Brawlhalla requires a VRR-capable niri output ($output)." >&2
+        echo "--vrr requires a VRR-capable niri output ($output)." >&2
         exit 1
       fi
-      if ! jq -e --arg output "$output" '.[$output].vrr_enabled' <<< "$outputs" >/dev/null; then
-        niri msg output "$output" vrr on
-        trap 'niri msg output "$output" vrr off || true' EXIT
-      fi
 
+      game_pid=
       stop_game() {
-        kill -TERM "$game_pid" 2>/dev/null || true
-        wait "$game_pid" || true
+        if [[ -n "$game_pid" ]]; then
+          kill -TERM "$game_pid" 2>/dev/null || true
+          wait "$game_pid" || true
+        fi
         exit "$1"
       }
-
-      "''${wrappers[@]}" "$@" "''${game_args[@]}" 9>&- <&0 &
-      game_pid=$!
       trap 'stop_game 130' INT
       trap 'stop_game 143' TERM
+
+      if ! jq -e --arg output "$output" '.[$output].vrr_enabled' <<< "$outputs" >/dev/null; then
+        trap 'niri msg output "$output" vrr off || true' EXIT
+        niri msg output "$output" vrr on
+      fi
+
+      "''${wrappers[@]}" "$@" 9>&- <&0 &
+      game_pid=$!
       wait "$game_pid"
     '';
   };
@@ -126,7 +129,7 @@ in
 
   programs.gamemode.enable = true;
   environment.systemPackages = [
-    brawlhallaProfile
+    steamTune
     pkgs.mangohud
   ];
 }
