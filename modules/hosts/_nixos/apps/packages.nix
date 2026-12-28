@@ -41,7 +41,6 @@ let
     inotify-tools
     brightnessctl
     appimage-run
-    home-manager
     pwvucontrol
     efibootmgr
     alsa-utils

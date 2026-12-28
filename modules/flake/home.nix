@@ -78,7 +78,7 @@ let
       files = (toEntries configHome evaluated.xdgConfig) ++ (toEntries home evaluated.homeFiles);
     };
 
-  mkHomeManagerModule =
+  mkHjemModule =
     { modules }:
     {
       config,
@@ -89,17 +89,17 @@ let
     let
       evaluated = evalHome {
         inherit pkgs modules;
-        homeDir = config.home.homeDirectory;
+        homeDir = lib.removeSuffix "/" (toString config.directory);
       };
     in
     {
-      xdg.configFile = lib.mapAttrs (_: source: { inherit source; }) evaluated.xdgConfig;
-      home.file = lib.mapAttrs (_: source: { inherit source; }) evaluated.homeFiles;
-      home.packages = evaluated.packages;
+      xdg.config.files = lib.mapAttrs (_: source: { inherit source; }) evaluated.xdgConfig;
+      files = lib.mapAttrs (_: source: { inherit source; }) evaluated.homeFiles;
+      packages = evaluated.packages;
     };
 in
 {
   nixed.home = {
-    inherit evalHome mkHjemManifest mkHomeManagerModule;
+    inherit evalHome mkHjemManifest mkHjemModule;
   };
 }

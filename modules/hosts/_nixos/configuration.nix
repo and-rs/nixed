@@ -15,6 +15,7 @@
     ./apps/packages.nix
     ./apps/steam.nix
 
+    ./desktop/aesthetics.nix
     ./desktop/directories.nix
     ./desktop/environment.nix
     ./desktop/nvidia.nix

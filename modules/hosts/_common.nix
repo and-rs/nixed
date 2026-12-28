@@ -1,9 +1,13 @@
 { pkgs, inputs, ... }:
 {
   imports = [
+    ./_hetzner.nix
+    ./_private_fonts.nix
     ../packages/_yt-dlp.nix
     ../packages/_python.nix
   ];
+
+  hjem.clobberByDefault = true;
 
   environment.systemPackages =
     (import ../packages/_terminal.nix { inherit pkgs inputs; })

@@ -16,7 +16,7 @@
 
   users.users.and-rs = {
     name = "and-rs";
-    home = "/Users/index/";
+    home = "/Users/index";
   };
 
   nix.package = pkgs.nix;

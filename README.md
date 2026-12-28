@@ -25,11 +25,11 @@ Dendritic Nix flake (`flake-parts` + `import-tree`) for **NixOS** and **nix-darw
 
 ## Hosts
 
-| Host      | System                                        | Home layer             | Switch                |
-| :-------- | :-------------------------------------------- | :--------------------- | :-------------------- |
-| `default` | NixOS (`x86_64-linux`, CachyOS kernel, Niri)  | `home-manager` adapter | `just nixos-switch`   |
-| `M1`      | macOS (`aarch64-darwin`, `nix-darwin`, Yabai) | `home-manager` adapter | `just darwin-switch`  |
-| `amadeus` | Ubuntu (`x86_64-linux`, Niri + `nixGL`)       | Hjem standalone        | `just amadeus-switch` |
+| Host      | System                                        | Home layer        | Switch                |
+| :-------- | :-------------------------------------------- | :---------------- | :-------------------- |
+| `default` | NixOS (`x86_64-linux`, CachyOS kernel, Niri)  | Hjem (NixOS)      | `just nixos-switch`   |
+| `M1`      | macOS (`aarch64-darwin`, `nix-darwin`, Yabai) | Hjem (nix-darwin) | `just darwin-switch`  |
+| `amadeus` | Ubuntu (`x86_64-linux`, Niri + `nixGL`)       | Hjem standalone   | `just amadeus-switch` |
 
 ## Layout
 
