@@ -26,6 +26,10 @@ darwin-switch:
 amadeus-switch:
   bash modules/hosts/_amadeus/switch.sh
 
+# Install/update the Ubuntu Wayland session launcher for Niri.
+amadeus-install-session:
+  /nix/var/nix/profiles/default/bin/amadeus-install-session
+
 # --- Amane (with the packaged user service installed) ---
 
 _amane-switch:

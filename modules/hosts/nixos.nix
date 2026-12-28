@@ -8,6 +8,9 @@ let
   linuxSystem = "x86_64-linux";
   homeModules = [
     config.flake.modules.home.alacritty
+    config.flake.modules.home.dainemo
+    config.flake.modules.home.fonts
+    config.flake.modules.home.git
   ];
 in
 {
@@ -31,6 +34,7 @@ in
       inputs.xremap.nixosModules.default
       inputs.home-manager.nixosModules.home-manager
       self.nixosModules.amane
+      self.nixosModules.xremap
       {
         nixpkgs.overlays = [
           config.nixed.overlays.shared

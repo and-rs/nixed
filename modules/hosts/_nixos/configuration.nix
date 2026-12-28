@@ -17,7 +17,6 @@
 
     ./desktop/directories.nix
     ./desktop/environment.nix
-    ./desktop/xremap.nix
     ./desktop/nvidia.nix
     ./desktop/fonts.nix
     ./desktop/asus.nix

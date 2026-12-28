@@ -12,6 +12,11 @@ let
 
   homeModules = [
     config.flake.modules.home.alacritty
+    config.flake.modules.home.dainemo
+    config.flake.modules.home.fonts
+    config.flake.modules.home.git
+    config.flake.modules.home.gitWork
+    config.flake.modules.home.xremap
     {
       xdgConfig."systemd/user/amane.service" = "${amane}/lib/systemd/user/amane.service";
     }
@@ -32,6 +37,8 @@ let
 
   hostIntegratedHyprlock = import ./_amadeus/hyprlock.nix { inherit pkgs; };
   hostIntegratedGoogleChrome = import ./_amadeus/google-chrome.nix { inherit pkgs; };
+  amadeusSyncFonts = config.nixed.mkAmadeusFontSync pkgs;
+  amadeusInstallSession = import ./_amadeus/niri-session.nix { inherit pkgs; };
 in
 {
   flake.hjemConfigurations.amadeus.manifest = config.nixed.home.mkHjemManifest {
@@ -85,6 +92,8 @@ in
               pkgs.zathura
               pkgs.hypridle
               hostIntegratedHyprlock
+              amadeusSyncFonts
+              amadeusInstallSession
               pkgs.playerctl
               pkgs.pwvucontrol
               hostIntegratedGoogleChrome

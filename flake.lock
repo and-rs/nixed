@@ -66,6 +66,22 @@
         "type": "github"
       }
     },
+    "dainemo": {
+      "flake": false,
+      "locked": {
+        "lastModified": 1798090105,
+        "narHash": "sha256-dYXU2vHjV3Z8+csP/8FUmhItHa2iSgN+iqVRgIEawGA=",
+        "owner": "and-rs",
+        "repo": "dainemo",
+        "rev": "dba760f141d515ef175afc999f740c5f6b84bd3a",
+        "type": "github"
+      },
+      "original": {
+        "owner": "and-rs",
+        "repo": "dainemo",
+        "type": "github"
+      }
+    },
     "dev-nixpkgs": {
       "locked": {
         "lastModified": 1785967620,
@@ -500,6 +516,7 @@
       "inputs": {
         "agenix": "agenix",
         "crane": "crane",
+        "dainemo": "dainemo",
         "direnv-instant": "direnv-instant",
         "disko": "disko",
         "flake-parts": "flake-parts",

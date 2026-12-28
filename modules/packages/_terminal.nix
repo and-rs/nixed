@@ -10,7 +10,7 @@ with pkgs;
   exercism
 
   fzf
-  tmux
+  dainemo
   direnv
   zoxide
   alacritty

@@ -3,6 +3,8 @@ let
   darwinSystem = "aarch64-darwin";
   homeModules = [
     config.flake.modules.home.alacritty
+    config.flake.modules.home.dainemo
+    config.flake.modules.home.git
   ];
 in
 {

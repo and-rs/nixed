@@ -73,4 +73,5 @@ nix run .#hjem -- standalone switch --state-dir "$hjem_state" "${hjem_args[@]}"
 if [[ -L $amane_state/release ]]; then unlink "$amane_state/release"; fi
 systemctl --user daemon-reload
 systemctl --user try-restart amane.service
+"$profile/bin/amadeus-sync-fonts"
 "$profile/bin/amadeus-chrome-extensions"

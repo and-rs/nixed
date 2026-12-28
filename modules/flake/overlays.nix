@@ -1,10 +1,10 @@
-{ inputs, ... }:
+{ config, inputs, ... }:
 let
   linuxSystem = "x86_64-linux";
 
   shared = final: prev: {
     polkitz = inputs.polkitz.packages.${final.stdenv.hostPlatform.system}.default;
-    tmux = inputs.stable.legacyPackages.${final.stdenv.hostPlatform.system}.tmux;
+    dainemo = config.nixed.buildDainemo final;
     corepack = inputs.stable.legacyPackages.${final.stdenv.hostPlatform.system}.corepack;
     bob-nvim = final.callPackage ../packages/_bob.nix { inherit (prev) bob-nvim; };
     c3ls = final.callPackage ../packages/_c3ls.nix { };
