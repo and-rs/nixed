@@ -181,7 +181,8 @@ in
   '';
 
   # Test the ASUS keyboard HID reset-resume fix included in Linux 7.4.
-  boot.kernelPackages = inputs.nix-cachyos-kernel.legacyPackages.${linuxSystem}.linuxPackages-cachyos-latest;
+  boot.kernelPackages =
+    inputs.nix-cachyos-kernel.legacyPackages.${linuxSystem}.linuxPackages-cachyos-latest;
 
   systemd.tmpfiles.rules = [
     # Cap Intel CPU boost at the setting tested in GravityMark.

@@ -2,7 +2,8 @@
 let
   home = "/home/and-rs";
   username = "and-rs";
-in {
+in
+{
   systemd.tmpfiles.rules = [
     "d ${home}/Pictures       0755 ${username} users -"
     "d ${home}/Vault          0755 ${username} users -"

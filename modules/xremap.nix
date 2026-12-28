@@ -161,7 +161,12 @@ in
     };
 
   flake.modules.home.xremap =
-    { pkgs, lib, isLinux, ... }:
+    {
+      pkgs,
+      lib,
+      isLinux,
+      ...
+    }:
     let
       yaml = pkgs.formats.yaml { };
       xremapLauncher = pkgs.writeShellScript "xremap-niri" ''

@@ -8,6 +8,10 @@
       inputs.nixpkgs-lib.follows = "nixpkgs";
     };
     import-tree.url = "github:vic/import-tree";
+    treefmt-nix = {
+      url = "github:numtide/treefmt-nix";
+      inputs.nixpkgs.follows = "nixpkgs";
+    };
     hjem = {
       url = "github:feel-co/hjem/30de372598c69d4e9e60d8dc475b94ade5374f6d";
       inputs.nixpkgs.follows = "nixpkgs";

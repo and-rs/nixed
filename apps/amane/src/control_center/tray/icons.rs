@@ -293,7 +293,9 @@ mod tests {
         let halo = light.halo.as_ref().unwrap();
         assert_eq!(icons.resolve("", "", &pixmaps).as_ref(), Some(&light));
         let raster = rasterize(halo);
-        let center = raster.pixel(raster.width() / 2, raster.height() / 2).unwrap();
+        let center = raster
+            .pixel(raster.width() / 2, raster.height() / 2)
+            .unwrap();
         assert!(center.alpha() > 0 && center.alpha() < 128);
         assert_eq!(center.red(), center.alpha(), "only the white halo is drawn");
         icons.retain([&light]);
@@ -354,8 +356,15 @@ mod tests {
             let center_y = raster.height() / 2;
             let center = raster.pixel(center_x, center_y).unwrap();
             assert!(center.alpha() > 0 && center.alpha() < 255);
-            let ink = if color == Color::WHITE { center.alpha() } else { 0 };
-            assert_eq!((center.red(), center.green(), center.blue()), (ink, ink, ink));
+            let ink = if color == Color::WHITE {
+                center.alpha()
+            } else {
+                0
+            };
+            assert_eq!(
+                (center.red(), center.green(), center.blue()),
+                (ink, ink, ink)
+            );
             assert_eq!(
                 raster.pixel(0, 0).unwrap().alpha(),
                 0,

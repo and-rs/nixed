@@ -117,9 +117,7 @@ let
         '';
       };
 
-      version = pkgs.lib.removePrefix "v" (
-        pkgs.lib.trim (builtins.readFile "${inputs.dainemo}/VERSION")
-      );
+      version = pkgs.lib.removePrefix "v" (pkgs.lib.trim (builtins.readFile "${inputs.dainemo}/VERSION"));
 
       unwrapped = pkgs.stdenv.mkDerivation {
         pname = "dainemo";

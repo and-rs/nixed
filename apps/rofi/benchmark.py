@@ -17,13 +17,20 @@ TABS = ("drun", "desktop", "calc", "power")
 
 def measure(launcher, tab, cache, pidfile):
     start = time.monotonic()
-    with subprocess.Popen(
-        [launcher, "launch", tab, "-pid", pidfile, "-cache-dir", cache],
-        env=dict(os.environ, WAYLAND_DEBUG="client", ROFI_LAST_MODE_FILE=str(Path(cache) / "last-mode")),
-        stdout=subprocess.DEVNULL,
-        stderr=subprocess.PIPE,
-        start_new_session=True,
-    ) as process, selectors.DefaultSelector() as selector:
+    with (
+        subprocess.Popen(
+            [launcher, "launch", tab, "-pid", pidfile, "-cache-dir", cache],
+            env=dict(
+                os.environ,
+                WAYLAND_DEBUG="client",
+                ROFI_LAST_MODE_FILE=str(Path(cache) / "last-mode"),
+            ),
+            stdout=subprocess.DEVNULL,
+            stderr=subprocess.PIPE,
+            start_new_session=True,
+        ) as process,
+        selectors.DefaultSelector() as selector,
+    ):
         selector.register(process.stderr, selectors.EVENT_READ)
         pending = b""
         surface = None
@@ -40,17 +47,29 @@ def measure(launcher, tab, cache, pidfile):
                 *lines, pending = (pending + chunk).split(b"\n")
                 for line in lines:
                     recent = (recent + [line])[-5:]
-                    match = re.search(rb"get_layer_surface\([^,]+, (wl_surface#\d+), [^,]+, \d+, \"rofi\"", line)
+                    match = re.search(
+                        rb"get_layer_surface\([^,]+, (wl_surface#\d+), [^,]+, \d+, \"rofi\"",
+                        line,
+                    )
                     if match:
                         surface = match[1]
                     if surface and surface + b".attach(wl_buffer#" in line:
                         attached = True
                     now = time.monotonic()
-                    if first_frame is None and attached and surface + b".commit()" in line:
+                    if (
+                        first_frame is None
+                        and attached
+                        and surface + b".commit()" in line
+                    ):
                         first_frame = 1000 * (now - start)
                         deadline = min(deadline, now + 0.3)
-                    if (keyboard_focus is None and surface and b"wl_keyboard#" in line
-                            and b".enter(" in line and surface + b"," in line):
+                    if (
+                        keyboard_focus is None
+                        and surface
+                        and b"wl_keyboard#" in line
+                        and b".enter(" in line
+                        and surface + b"," in line
+                    ):
                         keyboard_focus = 1000 * (now - start)
                     if first_frame is not None and keyboard_focus is not None:
                         return first_frame, keyboard_focus
@@ -68,7 +87,9 @@ def measure(launcher, tab, cache, pidfile):
 
 
 def main():
-    parser = argparse.ArgumentParser(description="Measure Rofi first paint under Wayland.")
+    parser = argparse.ArgumentParser(
+        description="Measure Rofi first paint under Wayland."
+    )
     parser.add_argument("runs", nargs="?", type=int, default=7)
     parser.add_argument("--launcher", type=Path, default=LAUNCHER)
     args = parser.parse_args()
@@ -91,9 +112,13 @@ def main():
         focus = [focus for _, focus in timings if focus is not None]
         focus_summary = "focus not observed"
         if focus:
-            focus_summary = f"{statistics.median(focus):.0f} ms median to focus (n={len(focus)})"
-        print(f"{tab:8s} {statistics.median(paint):.0f} ms median to paint "
-              f"({min(paint):.0f}–{max(paint):.0f} ms, n={len(paint)}); {focus_summary}")
+            focus_summary = (
+                f"{statistics.median(focus):.0f} ms median to focus (n={len(focus)})"
+            )
+        print(
+            f"{tab:8s} {statistics.median(paint):.0f} ms median to paint "
+            f"({min(paint):.0f}–{max(paint):.0f} ms, n={len(paint)}); {focus_summary}"
+        )
 
 
 if __name__ == "__main__":

@@ -28,9 +28,20 @@ def hook():
         paths = os.environ["OUT_PATHS"].split()
         if not paths:
             raise ValueError("No output paths supplied")
-        print(f"[cache-hook] start drv={drv} outputs={' '.join(paths)}", file=sys.stderr, flush=True)
+        print(
+            f"[cache-hook] start drv={drv} outputs={' '.join(paths)}",
+            file=sys.stderr,
+            flush=True,
+        )
         stage = "signing"
-        run("nix", "store", "sign", "--key-file", os.environ["CACHE_SIGNING_KEY"], *paths)
+        run(
+            "nix",
+            "store",
+            "sign",
+            "--key-file",
+            os.environ["CACHE_SIGNING_KEY"],
+            *paths,
+        )
         stage = "upload"
         run("nix", "copy", "--to", cache_url(), *paths)
         stage = "complete"
@@ -41,7 +52,11 @@ def hook():
         status = 1
         raise
     finally:
-        print(f"[cache-hook] stage={stage} exit={status} drv={drv}", file=sys.stderr, flush=True)
+        print(
+            f"[cache-hook] stage={stage} exit={status} drv={drv}",
+            file=sys.stderr,
+            flush=True,
+        )
 
 
 def build():
@@ -53,11 +68,26 @@ def build():
         key = directory / "cache-key"
         key.touch(mode=0o600)
         with key.open("w") as output:
-            run("aws", "secretsmanager", "get-secret-value", "--secret-id", os.environ["SIGNING_SECRET"], "--query", "SecretString", "--output", "text", stdout=output)
+            run(
+                "aws",
+                "secretsmanager",
+                "get-secret-value",
+                "--secret-id",
+                os.environ["SIGNING_SECRET"],
+                "--query",
+                "SecretString",
+                "--output",
+                "text",
+                stdout=output,
+            )
         with key.open() as source:
-            public = run("nix", "key", "convert-secret-to-public", capture=True, stdin=source).strip()
+            public = run(
+                "nix", "key", "convert-secret-to-public", capture=True, stdin=source
+            ).strip()
         with Path("/etc/nix/nix.conf").open("a") as config:
-            config.write(f"extra-substituters = {cache}\nextra-trusted-public-keys = {public}\n")
+            config.write(
+                f"extra-substituters = {cache}\nextra-trusted-public-keys = {public}\n"
+            )
         os.environ["CACHE_SIGNING_KEY"] = str(key)
         hook_path = directory / "cache-hook"
         hook_path.write_text(
@@ -66,17 +96,43 @@ def build():
         )
         hook_path.chmod(0o700)
         package = f"path:.#packages.x86_64-linux.{target}"
-        actual = run("nix", "eval", "--raw", "--no-write-lock-file", f"{package}.outPath", capture=True).strip()
+        actual = run(
+            "nix",
+            "eval",
+            "--raw",
+            "--no-write-lock-file",
+            f"{package}.outPath",
+            capture=True,
+        ).strip()
         if actual != expected:
             raise ValueError("Source snapshot does not match expected output")
         run("df", "-h", "/nix", str(directory))
-        run("nix", "build", "--print-build-logs", "--no-write-lock-file", "--out-link", str(directory / "result"), "--option", "post-build-hook", str(hook_path), package)
+        run(
+            "nix",
+            "build",
+            "--print-build-logs",
+            "--no-write-lock-file",
+            "--out-link",
+            str(directory / "result"),
+            "--option",
+            "post-build-hook",
+            str(hook_path),
+            package,
+        )
         run("nix", "store", "sign", "--recursive", "--key-file", str(key), actual)
         run("nix", "copy", "--to", cache, actual)
         result = directory / "result.json"
         build_id = os.environ["CODEBUILD_BUILD_ID"]
-        result.write_text(json.dumps({"target": target, "path": actual, "build": build_id}))
-        run("aws", "s3", "cp", str(result), f"s3://{os.environ['CACHE_BUCKET']}/results/{build_id.replace(':', '_')}.json")
+        result.write_text(
+            json.dumps({"target": target, "path": actual, "build": build_id})
+        )
+        run(
+            "aws",
+            "s3",
+            "cp",
+            str(result),
+            f"s3://{os.environ['CACHE_BUCKET']}/results/{build_id.replace(':', '_')}.json",
+        )
 
 
 if __name__ == "__main__":
@@ -92,7 +148,10 @@ if __name__ == "__main__":
         else:
             build()
     except subprocess.CalledProcessError as error:
-        print(f"{Path(error.cmd[0]).name} failed (exit {error.returncode})", file=sys.stderr)
+        print(
+            f"{Path(error.cmd[0]).name} failed (exit {error.returncode})",
+            file=sys.stderr,
+        )
         sys.exit(error.returncode)
     except (ValueError, KeyError, OSError) as error:
         print(str(error), file=sys.stderr)

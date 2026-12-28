@@ -1,22 +1,30 @@
 def &dark_mode_gnome [] {
-  dconf write /org/gnome/desktop/interface/gtk-theme "'MacTahoe-Dark-solid'"
-  dconf write /org/gnome/desktop/interface/color-scheme "'prefer-dark'"
+	dconf write /org/gnome/desktop/interface/gtk-theme "'MacTahoe-Dark-solid'"
+
+	dconf write /org/gnome/desktop/interface/color-scheme "'prefer-dark'"
 }
 
 def &light_mode_gnome [] {
-  dconf write /org/gnome/desktop/interface/gtk-theme "'MacTahoe-Light-solid'"
-  dconf write /org/gnome/desktop/interface/color-scheme "'prefer-light'"
+	dconf write /org/gnome/desktop/interface/gtk-theme "'MacTahoe-Light-solid'"
+
+	dconf write /org/gnome/desktop/interface/color-scheme "'prefer-light'"
 }
+
 alias &loc = tokei -r code -C
 
 # VERY IMPORTANT
 alias rm = rm -i --trash
 
 alias g = git
+
 alias gc = git commit
+
 alias gl = git log --oneline -n 10
+
 alias gs = git status
+
 alias gss = git diff --cached --name-only
+
 def gb-prune [] {
 	let branches = (
     git branch --merged main | lines | each {|r|
@@ -27,16 +35,24 @@ def gb-prune [] {
       )
     }
   )
+
 	if ($branches | is-empty) {
 		print $"(ansi cyan)No branches to delete."
+
 		return
 	}
+
 	print $"(ansi red)Branches to delete merged to main:\n"
+
 	print $branches
+
 	print
+
 	let answer = (input $"(ansi cyan)prune branches? (ansi reset)[y]es / [n]o: ")
+
 	if $answer in ["" "y" "yes"] {
 		git branch -d ...($branches)
+
 		return
 	}
 }
@@ -46,10 +62,13 @@ def gig [] {
 }
 
 alias yz = yazi
+
 alias nv = neovide --neovim-bin $"(echo $env.EDITOR)" --chdir .
 
 alias md = table -t markdown
+
 alias c = clear --keep-scrollback
+
 def --env loadenv [] {
 	open .env | from toml | load-env
 }
@@ -65,6 +84,7 @@ def ls [
 	...patterns: glob
 ] {
 	let patterns = if ($patterns | is-empty) { ["."] } else { $patterns }
+
 	let results = (
     %ls
     --all
@@ -108,9 +128,11 @@ def ls [
 }
 
 alias ld = eza -lha --no-permissions --no-user --no-time
+
 alias lt = eza -lhaT --no-permissions --no-user --no-time --git-ignore
 
 alias ff = fastfetch --logo-color-1 cyan --file ($env.XDG_CONFIG_HOME | path join fastfetch spider2.txt)
+
 alias ffn = fastfetch --logo-color-1 red --file ($env.XDG_CONFIG_HOME | path join fastfetch spider2.txt) --config neofetch
 
 def --env t [] { echo $env.TMP_CMD? }
@@ -119,6 +141,7 @@ def --env t [] { echo $env.TMP_CMD? }
 
 export def --wrapped vi [...args] {
 	let editor = $env.config.buffer_editor? | default $env.EDITOR
+
 	if ($editor | describe) == "list<string>" {
 		run-external ($editor | first) ...($editor | skip 1) ...$args
 	} else {
@@ -129,6 +152,7 @@ export def --wrapped vi [...args] {
 # Load opam env vars to the path (of course it isn't eval) (with oxcaml handling)
 def --env "opam eval" [switch?: string] {
 	if ($switch | is-empty) { $env.OPAMSWITCH = "5.2.0+ox" }
+
 	opam env --shell=powershell (if ($switch | is-empty) { "--switch=5.2.0+ox" })
 	| lines
 	| where ($it | str starts-with '$env:')
@@ -149,12 +173,15 @@ def --env f [] {
 		.meteor
 		.nv
 	]
+
 	let cmd_args = $excludes | each {|it| ["--exclude" $it] } | flatten
+
 	let selected_dir = (
 		fd --type d --hidden ...$cmd_args
 		| fzf --prompt="choose directory > " --reverse --info="right" --padding="1,0,0,1"
 		| str trim
 	)
+
 	if ($selected_dir | is-not-empty) { cd $selected_dir } else { print "No directory selected." }
 }
 

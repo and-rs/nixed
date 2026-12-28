@@ -13,10 +13,7 @@
     "color": {
       "separator": "light_black"
     },
-    "constants": [
-      "─────",
-      " \u001b[36m│ "
-    ],
+    "constants": ["─────", " \u001b[36m│ "],
     "key": {
       "width": 15,
       "type": "string"

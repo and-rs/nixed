@@ -32,7 +32,7 @@ marker_copied = { fg = "3", bg = "3" }
 marker_cut = { fg = "1", bg = "1" }
 
 [indicator]
-padding = { open = "█", close = "█"}
+padding = { open = "█", close = "█" }
 
 [which]
 cols = 1
@@ -42,48 +42,46 @@ mask = { bg = "0" }
 [status]
 sep_left = { open = "", close = "" }
 sep_right = { open = "", close = "" }
-overall = { bg = "0"}
-progress_label = { bg = "0", fg = "4"  }
-progress_error = { bg = "0",  fg = "1" }
-progress_normal = { bg = "0",  fg = "4" }
+overall = { bg = "0" }
+progress_label = { bg = "0", fg = "4" }
+progress_error = { bg = "0", fg = "1" }
+progress_normal = { bg = "0", fg = "4" }
 
 [mode]
-normal_main = { bg = "0", bold = true}
-normal_alt = { bg = "0", bold = true}
-select_main = { fg = "1", bg = "0", bold = true}
-select_alt = { fg = "1", bg = "0", bold = true}
-unset_main = { fg = "4", bg = "0", bold = true}
-unset_alt = { fg = "4", bg = "0", bold = true}
+normal_main = { bg = "0", bold = true }
+normal_alt = { bg = "0", bold = true }
+select_main = { fg = "1", bg = "0", bold = true }
+select_alt = { fg = "1", bg = "0", bold = true }
+unset_main = { fg = "4", bg = "0", bold = true }
+unset_alt = { fg = "4", bg = "0", bold = true }
 
 [tabs]
 sep_outer = { open = "", close = "" }
 sep_inner = { open = "", close = "" }
 active = { fg = "6", bg = "0", underline = true }
-inactive = { fg = "4", bg = "reset", underline = true  }
+inactive = { fg = "4", bg = "reset", underline = true }
 
 [filetype]
 rules = [
-	# Image
-	{ mime = "image/*", fg = "3" },
+  # Image
+  { mime = "image/*", fg = "3" },
 
-	# Video
-	{ mime = "{audio,video}/*", fg = "5" },
+  # Video
+  { mime = "{audio,video}/*", fg = "5" },
 
-	# Empty file
-	{ mime = "inode/empty", fg = "6" },
+  # Empty file
+  { mime = "inode/empty", fg = "6" },
 
   # Fallback for dirs
-	{ url = "*/", fg = "4" },
+  { url = "*/", fg = "4" },
 
-	# Orphan symbolic links
-  { mime = "*", is = "orphan", fg = "1", bg = "0" }
+  # Orphan symbolic links
+  { mime = "*", is = "orphan", fg = "1", bg = "0" },
 ]
 
 [icon]
 globs = []
-dirs  = []
+dirs = []
 files = []
-exts  = []
-conds = [
-  { if = "dir", text = ">" }
-]
+exts = []
+conds = [{ if = "dir", text = ">" }]

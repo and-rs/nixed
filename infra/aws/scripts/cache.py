@@ -17,8 +17,11 @@ AWS_ROOT = Path(__file__).resolve().parents[1]
 
 def run(*args, capture=True, **kwargs):
     return subprocess.run(
-        args, check=True, text=True,
-        stdout=subprocess.PIPE if capture else None, **kwargs,
+        args,
+        check=True,
+        text=True,
+        stdout=subprocess.PIPE if capture else None,
+        **kwargs,
     ).stdout
 
 
@@ -35,7 +38,9 @@ def target_name(value):
 def outputs():
     return {
         key: item["value"]
-        for key, item in json.loads(run("terraform", "-chdir=infra", "output", "-json")).items()
+        for key, item in json.loads(
+            run("terraform", "-chdir=infra", "output", "-json")
+        ).items()
     }
 
 
@@ -51,19 +56,43 @@ def credentials():
     }
     if data.get("SessionToken") is not None:
         fields["aws_session_token"] = data["SessionToken"]
-    if any(not isinstance(value, str) or "\n" in value or "\r" in value for value in fields.values()):
+    if any(
+        not isinstance(value, str) or "\n" in value or "\r" in value
+        for value in fields.values()
+    ):
         raise ValueError("invalid AWS credential value")
     with tempfile.TemporaryDirectory() as directory:
         path = Path(directory) / "credentials"
         path.touch(mode=0o600)
-        path.write_text("[default]\n" + "".join(f"{key} = {value}\n" for key, value in fields.items()))
-        run("sudo", "install", "-d", "-m", "700", "/var/lib/nix/nixed-cache", capture=False)
-        run("sudo", "install", "-m", "600", str(path), "/var/lib/nix/nixed-cache/credentials", capture=False)
+        path.write_text(
+            "[default]\n"
+            + "".join(f"{key} = {value}\n" for key, value in fields.items())
+        )
+        run(
+            "sudo",
+            "install",
+            "-d",
+            "-m",
+            "700",
+            "/var/lib/nix/nixed-cache",
+            capture=False,
+        )
+        run(
+            "sudo",
+            "install",
+            "-m",
+            "600",
+            str(path),
+            "/var/lib/nix/nixed-cache/credentials",
+            capture=False,
+        )
 
 
 def key_init(config):
     secret = config["signing_secret"]
-    if aws("secretsmanager", "describe-secret", "--secret-id", secret).get("VersionIdsToStages"):
+    if aws("secretsmanager", "describe-secret", "--secret-id", secret).get(
+        "VersionIdsToStages"
+    ):
         raise ValueError("Signing key already exists; refusing to rotate it.")
     state = AWS_ROOT / ".state"
     state.mkdir(mode=0o700, exist_ok=True)
@@ -71,10 +100,29 @@ def key_init(config):
     with tempfile.TemporaryDirectory() as directory:
         private = Path(directory) / "private"
         public = Path(directory) / "public"
-        run("nix-store", "--generate-binary-cache-key", "nixed-cache", str(private), str(public))
-        aws("secretsmanager", "put-secret-value", "--secret-id", secret, "--secret-string", f"file://{private}")
+        run(
+            "nix-store",
+            "--generate-binary-cache-key",
+            "nixed-cache",
+            str(private),
+            str(public),
+        )
+        aws(
+            "secretsmanager",
+            "put-secret-value",
+            "--secret-id",
+            secret,
+            "--secret-string",
+            f"file://{private}",
+        )
         shutil.copyfile(public, state / "cache-public-key")
-        run("aws", "s3", "cp", str(public), f"s3://{config['cache_bucket']}/cache-public-key")
+        run(
+            "aws",
+            "s3",
+            "cp",
+            str(public),
+            f"s3://{config['cache_bucket']}/cache-public-key",
+        )
         print(public.read_text(), end="")
 
 
@@ -97,7 +145,13 @@ def build(config, target):
             destination = stage / "infra" / "aws" / name
             destination.parent.mkdir(parents=True, exist_ok=True)
             shutil.copy2(AWS_ROOT / name, destination)
-        expected = run("nix", "eval", "--raw", "--no-write-lock-file", f"path:{stage}#packages.x86_64-linux.{target}.outPath").strip()
+        expected = run(
+            "nix",
+            "eval",
+            "--raw",
+            "--no-write-lock-file",
+            f"path:{stage}#packages.x86_64-linux.{target}.outPath",
+        ).strip()
         archive = Path(directory) / "source.zip"
         with zipfile.ZipFile(archive, "w", compression=zipfile.ZIP_DEFLATED) as zipped:
             for path in sorted(stage.rglob("*")):
@@ -115,9 +169,14 @@ def build(config, target):
             {"name": "EXPECTED_PATH", "value": expected, "type": "PLAINTEXT"},
         ]
         result = aws(
-            "codebuild", "start-build", "--project-name", config["project"],
-            "--source-location-override", f"{config['source_bucket']}/{key}",
-            "--environment-variables-override", json.dumps(envs),
+            "codebuild",
+            "start-build",
+            "--project-name",
+            config["project"],
+            "--source-location-override",
+            f"{config['source_bucket']}/{key}",
+            "--environment-variables-override",
+            json.dumps(envs),
         )
         print(result["build"]["id"])
 
@@ -133,21 +192,51 @@ def fetch(config, build_id):
     status = get_build(build_id)["buildStatus"]
     if status != "SUCCEEDED":
         raise ValueError(f"Build is {status}, not SUCCEEDED")
-    result = json.loads(run("aws", "s3", "cp", f"s3://{config['cache_bucket']}/results/{build_id.replace(':', '_')}.json", "-"))
+    result = json.loads(
+        run(
+            "aws",
+            "s3",
+            "cp",
+            f"s3://{config['cache_bucket']}/results/{build_id.replace(':', '_')}.json",
+            "-",
+        )
+    )
     target = target_name(result["target"])
-    expected = run("nix", "eval", "--raw", "--no-write-lock-file", f"..#packages.x86_64-linux.{target}.outPath").strip()
+    expected = run(
+        "nix",
+        "eval",
+        "--raw",
+        "--no-write-lock-file",
+        f"..#packages.x86_64-linux.{target}.outPath",
+    ).strip()
     if result["path"] != expected:
-        raise ValueError("Local package has changed since this build; refusing stale result")
+        raise ValueError(
+            "Local package has changed since this build; refusing stale result"
+        )
     state = AWS_ROOT / ".state"
     state.mkdir(mode=0o700, exist_ok=True)
     public = state / "cache-public-key"
     if not public.is_file():
-        run("aws", "s3", "cp", f"s3://{config['cache_bucket']}/cache-public-key", str(public))
+        run(
+            "aws",
+            "s3",
+            "cp",
+            f"s3://{config['cache_bucket']}/cache-public-key",
+            str(public),
+        )
     credentials()
     run(
-        "sudo", "env", "AWS_SHARED_CREDENTIALS_FILE=/var/lib/nix/nixed-cache/credentials",
-        "nix", "copy", "--from", f"s3://{config['cache_bucket']}?region={config['region']}",
-        "--extra-trusted-public-keys", public.read_text().strip(), expected, capture=False,
+        "sudo",
+        "env",
+        "AWS_SHARED_CREDENTIALS_FILE=/var/lib/nix/nixed-cache/credentials",
+        "nix",
+        "copy",
+        "--from",
+        f"s3://{config['cache_bucket']}?region={config['region']}",
+        "--extra-trusted-public-keys",
+        public.read_text().strip(),
+        expected,
+        capture=False,
     )
 
 
@@ -167,11 +256,31 @@ def main():
         result = get_build(args.id)
         logs = result.get("logs", {})
         if args.command == "status":
-            print(json.dumps({"status": result["buildStatus"], "phase": result.get("currentPhase"), "logs": logs.get("deepLink")}, indent=2))
+            print(
+                json.dumps(
+                    {
+                        "status": result["buildStatus"],
+                        "phase": result.get("currentPhase"),
+                        "logs": logs.get("deepLink"),
+                    },
+                    indent=2,
+                )
+            )
         else:
             if not logs.get("streamName") or not logs.get("groupName"):
                 raise ValueError("Logs not available yet")
-            run("aws", "logs", "tail", logs["groupName"], "--log-stream-names", logs["streamName"], "--since", "1d", "--follow", capture=False)
+            run(
+                "aws",
+                "logs",
+                "tail",
+                logs["groupName"],
+                "--log-stream-names",
+                logs["streamName"],
+                "--since",
+                "1d",
+                "--follow",
+                capture=False,
+            )
     else:
         config = outputs()
         os.environ["AWS_REGION"] = config["region"]
@@ -188,7 +297,10 @@ if __name__ == "__main__":
         main()
     except subprocess.CalledProcessError as error:
         # Arguments/output may contain credentials; do not print them.
-        print(f"{Path(error.cmd[0]).name} failed (exit {error.returncode})", file=sys.stderr)
+        print(
+            f"{Path(error.cmd[0]).name} failed (exit {error.returncode})",
+            file=sys.stderr,
+        )
         sys.exit(error.returncode)
     except (ValueError, KeyError, OSError, argparse.ArgumentTypeError) as error:
         print(str(error), file=sys.stderr)

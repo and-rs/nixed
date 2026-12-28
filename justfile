@@ -1,5 +1,8 @@
 # --- System Management ---
 
+fmt:
+  nix --extra-experimental-features 'nix-command flakes' fmt
+
 check-auth:
   aws sts get-caller-identity
 

@@ -14,10 +14,8 @@ struct Choice {
 };
 
 constexpr std::array choices{
-    Choice{"shutdown", "Shut down", 0xE3DA, true},
-    Choice{"reboot", "Reboot", 0xE036, true},
-    Choice{"suspend", "Suspend", 0xE53E, false},
-    Choice{"hibernate", "Hibernate", 0xE0CC, false},
+    Choice{"shutdown", "Shut down", 0xE3DA, true}, Choice{"reboot", "Reboot", 0xE036, true},
+    Choice{"suspend", "Suspend", 0xE53E, false},   Choice{"hibernate", "Hibernate", 0xE0CC, false},
     Choice{"logout", "Log out", 0xE5DE, true},
 };
 
