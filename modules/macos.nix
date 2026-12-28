@@ -1,0 +1,29 @@
+{ ... }:
+{
+  flake.modules.home.macos =
+    {
+      pkgs,
+      lib,
+      isDarwin,
+      ...
+    }:
+    lib.mkIf isDarwin {
+      xdgConfig = {
+        "karabiner/karabiner.json" = ./_macos/karabiner.json;
+        "yabai/yabairc" = pkgs.writeShellScript "yabairc" ''
+          PATH="/run/current-system/sw/bin:$HOME/.local/bin:$PATH"
+
+          yabai -m config layout stack
+          yabai -m config mouse_follows_focus off
+          yabai -m config focus_follows_mouse off
+
+          yabai -m rule --add app='^Finder$' manage=off
+          yabai -m rule --add app='^Alacritty$' space=1
+          yabai -m rule --add app='^(Zen|Zen Browser|Safari|Google Chrome|Helium)$' space=2
+          # WhatsApp reports a leading direction mark in its application name.
+          yabai -m rule --add app='^Discord$|WhatsApp$|^KeePassXC$' space=3
+          yabai -m rule --add app='^(Microsoft Excel|Amazon WorkSpaces|WorkSpaces)$' space=4
+        '';
+      };
+    };
+}

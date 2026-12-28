@@ -17,6 +17,7 @@ let
     config.flake.modules.home.hypr
     config.flake.modules.home.niri
     config.flake.modules.home.nushell
+    config.flake.modules.home.opencode
     config.flake.modules.home.revdiff
     config.flake.modules.home.rofi
     config.flake.modules.home.yazi

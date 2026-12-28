@@ -141,6 +141,15 @@ browser-limits-refresh:
   bun apps/browser/browser-limits/rules.ts --encrypted secrets/browser-limits.age \
     refresh --identity "$identity" "${recipients[@]}"
 
+# --- OpenCode ---
+
+opencode-check:
+  bun run --cwd apps/opencode check
+
+opencode-setup:
+  bun install --cwd apps/opencode --frozen-lockfile
+  bun install --cwd "$HOME/.config/opencode" --frozen-lockfile
+
 # --- Infrastructure ---
 
 plan:

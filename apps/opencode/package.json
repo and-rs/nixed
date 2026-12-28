@@ -1,0 +1,26 @@
+{
+  "name": "opencode-config",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "lint": "biome check .",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "knip": "knip",
+    "check": "biome ci . && tsc -p tsconfig.json --noEmit && knip && bun test"
+  },
+  "dependencies": {
+    "@opencode/plugin": "2.0.22",
+    "marked": "17.0.1",
+    "string-width": "^7.2.0"
+  },
+  "devDependencies": {
+    "@biomejs/biome": "2.5.14",
+    "@opencode/theme": "2.0.22",
+    "@opentui/core": "0.5.14",
+    "@opentui/solid": "0.5.14",
+    "@types/node": "^26.1.1",
+    "knip": "^6.37.0",
+    "solid-js": "1.9.15",
+    "typescript": "^7.0.2"
+  }
+}

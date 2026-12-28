@@ -39,6 +39,7 @@ let
         inherit (pkgs.stdenv.hostPlatform) isDarwin isLinux;
         inherit (config.nixed)
           palette
+          palettes
           paletteScript
           theme
           fonts
