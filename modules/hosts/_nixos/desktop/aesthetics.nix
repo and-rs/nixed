@@ -1,8 +1,12 @@
-{ pkgs, ... }:
+{
+  pkgs,
+  fonts,
+  ...
+}:
 let
   cursorTheme = "posys_cursor_black_scalable";
   cursorSize = 20;
-  gtkFont = "SF Pro 10";
+  gtkFont = "${fonts.ui} ${toString fonts.uiSize}";
   iconTheme = "Papirus-Dark";
 
   posysCursor = pkgs.runCommand "posys-cursor-black-scalable" { } ''
@@ -46,9 +50,6 @@ in
   };
 
   environment.systemPackages = with pkgs; [
-    nerd-fonts.symbols-only
-    material-symbols
-
     papirus-icon-theme
     papirus-folders
 

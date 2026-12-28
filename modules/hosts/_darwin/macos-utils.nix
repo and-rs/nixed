@@ -1,4 +1,8 @@
-{ pkgs, ... }:
+{
+  pkgs,
+  fontPackages,
+  ...
+}:
 let
   version = "7.1.25";
   yabai = pkgs.stdenvNoCC.mkDerivation {
@@ -25,15 +29,7 @@ let
   };
 in
 {
-  fonts = {
-    packages = with pkgs; [
-      recursive
-      monaspace
-      kode-mono
-      (google-fonts.override { fonts = [ "Spline Sans Mono" ]; })
-      maple-mono.truetype-autohint
-    ];
-  };
+  fonts.packages = fontPackages pkgs;
   environment.systemPackages = with pkgs; [
     rclone
     ffmpeg

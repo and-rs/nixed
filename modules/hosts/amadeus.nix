@@ -10,27 +10,16 @@ let
   stablePkgs = inputs.stable.legacyPackages.${linuxSystem};
   amane = self.packages.${linuxSystem}.amane_amadeus;
 
-  homeModules = [
-    config.flake.modules.home.alacritty
-    config.flake.modules.home.btop
-    config.flake.modules.home.cli
-    config.flake.modules.home.colors
-    config.flake.modules.home.dainemo
-    config.flake.modules.home.fonts
-    config.flake.modules.home.git
-    config.flake.modules.home.gitWork
-    config.flake.modules.home.hypr
-    config.flake.modules.home.niri
-    config.flake.modules.home.nushell
-    config.flake.modules.home.opencode
-    config.flake.modules.home.revdiff
-    config.flake.modules.home.rofi
-    config.flake.modules.home.xremap
-    config.flake.modules.home.yazi
-    {
-      xdgConfig."systemd/user/amane.service" = "${amane}/lib/systemd/user/amane.service";
-    }
-  ];
+  homeModules =
+    config.nixed.home.commonModules
+    ++ config.nixed.home.linuxModules
+    ++ [
+      config.flake.modules.home.gitWork
+      config.flake.modules.home.xremap
+      {
+        xdgConfig."systemd/user/amane.service" = "${amane}/lib/systemd/user/amane.service";
+      }
+    ];
 
   home = builtins.getEnv "HOME";
   xdg = builtins.getEnv "XDG_CONFIG_HOME";
@@ -49,6 +38,7 @@ let
   hostIntegratedGoogleChrome = import ./_amadeus/google-chrome.nix { inherit pkgs; };
   amadeusSyncFonts = config.nixed.mkAmadeusFontSync pkgs;
   amadeusInstallSession = import ./_amadeus/niri-session.nix { inherit pkgs; };
+  sharedFonts = config.nixed.fontPackages pkgs;
 in
 {
   flake.hjemConfigurations.amadeus.manifest = config.nixed.home.mkHjemManifest {
@@ -72,6 +62,7 @@ in
           paths =
             commonPackages
             ++ evaluatedHome.packages
+            ++ sharedFonts
             ++ [
               (stablePkgs.azure-cli.override {
                 withExtensions = [
@@ -113,20 +104,13 @@ in
                 browser = "${pkgs.google-chrome}/bin/google-chrome-stable";
                 systemRegistry = "/usr/share/google-chrome/extensions";
               })
-              pkgs.inter
               pkgs.mactahoe-gtk-theme
               pkgs.xwayland-satellite
               pkgs.xdg-desktop-portal-gnome
               pkgs.xdg-desktop-portal-gtk
               pkgs.xdg-desktop-portal
 
-              # fonts
-              pkgs.recursive
-              pkgs.monaspace
-              pkgs.kode-mono
-              (pkgs.google-fonts.override { fonts = [ "Spline Sans Mono" ]; })
               pkgs.commit-mono
-              pkgs.maple-mono.truetype-autohint
 
               pkgs.uv
               pkgs.ty

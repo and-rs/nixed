@@ -6,9 +6,19 @@ let
     mono = "Rec Mono Linear";
     monoSize = 10;
   };
+  fontPackages =
+    pkgs: with pkgs; [
+      inter
+      recursive
+      monaspace
+      kode-mono
+      (google-fonts.override { fonts = [ "Spline Sans Mono" ]; })
+      maple-mono.truetype-autohint
+    ];
 in
 {
   nixed.fonts = fonts;
+  nixed.fontPackages = fontPackages;
 
   flake.modules.home.fonts =
     {

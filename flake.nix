@@ -18,12 +18,18 @@
     };
     obs-rev.url = "github:nixos/nixpkgs/2fc6539b481e1d2569f25f8799236694180c0993";
     nixpkgs.url = "github:nixos/nixpkgs/nixos-unstable";
-    nix-cachyos-kernel.url = "github:xddxdd/nix-cachyos-kernel/release";
+    nix-cachyos-kernel = {
+      url = "github:xddxdd/nix-cachyos-kernel/release";
+      inputs.flake-parts.follows = "flake-parts";
+    };
     dainemo = {
       url = "github:and-rs/dainemo";
       flake = false;
     };
-    polkitz.url = "github:and-rs/polkitz";
+    polkitz = {
+      url = "github:and-rs/polkitz";
+      flake = false;
+    };
     stable.url = "github:nixos/nixpkgs/nixos-25.11";
     revdiff = {
       url = "github:umputun/revdiff";
@@ -44,6 +50,8 @@
     xremap = {
       url = "github:xremap/nix-flake";
       inputs.nixpkgs.follows = "nixpkgs";
+      inputs.crane.follows = "crane";
+      inputs.flake-parts.follows = "flake-parts";
     };
     nixgl = {
       url = "github:nix-community/nixGL";

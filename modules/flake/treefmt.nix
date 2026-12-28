@@ -54,7 +54,7 @@
             command = lib.getExe pkgs.nufmt;
             options = [
               "--config"
-              (toString ../../nufmt.nuon)
+              "${../../nufmt.nuon}"
             ];
             includes = [ "*.nu" ];
           };

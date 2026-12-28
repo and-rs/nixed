@@ -97,9 +97,34 @@ let
       files = lib.mapAttrs (_: source: { inherit source; }) evaluated.homeFiles;
       packages = evaluated.packages;
     };
+  commonModules = [
+    config.flake.modules.home.alacritty
+    config.flake.modules.home.btop
+    config.flake.modules.home.cli
+    config.flake.modules.home.colors
+    config.flake.modules.home.dainemo
+    config.flake.modules.home.git
+    config.flake.modules.home.nushell
+    config.flake.modules.home.opencode
+    config.flake.modules.home.revdiff
+    config.flake.modules.home.yazi
+  ];
+
+  linuxModules = [
+    config.flake.modules.home.fonts
+    config.flake.modules.home.hypr
+    config.flake.modules.home.niri
+    config.flake.modules.home.rofi
+  ];
 in
 {
   nixed.home = {
-    inherit evalHome mkHjemManifest mkHjemModule;
+    inherit
+      commonModules
+      linuxModules
+      evalHome
+      mkHjemManifest
+      mkHjemModule
+      ;
   };
 }

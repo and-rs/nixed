@@ -32,7 +32,6 @@ with pkgs;
   fastfetch
   worktrunk
   hyperfine
-  chezmoi
   cbonsai
   cmatrix
   ripgrep

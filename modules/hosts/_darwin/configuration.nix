@@ -20,7 +20,6 @@
   };
 
   nix.package = pkgs.nix;
-  environment.darwinConfig = "$HOME/Vault/personal/nixos/flake.nix";
 
   nixpkgs = {
     config.allowBroken = true; # grit is marked as broken in darwin

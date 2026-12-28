@@ -3,7 +3,10 @@ let
   linuxSystem = "x86_64-linux";
 
   shared = final: prev: {
-    polkitz = inputs.polkitz.packages.${final.stdenv.hostPlatform.system}.default;
+    polkitz = final.callPackage ../packages/_polkitz.nix {
+      craneLib = inputs.crane.mkLib final;
+      src = inputs.polkitz;
+    };
     dainemo = config.nixed.buildDainemo final;
     corepack = inputs.stable.legacyPackages.${final.stdenv.hostPlatform.system}.corepack;
     bob-nvim = final.callPackage ../packages/_bob.nix { inherit (prev) bob-nvim; };

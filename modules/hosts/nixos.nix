@@ -6,22 +6,7 @@
 }:
 let
   linuxSystem = "x86_64-linux";
-  homeModules = [
-    config.flake.modules.home.alacritty
-    config.flake.modules.home.btop
-    config.flake.modules.home.cli
-    config.flake.modules.home.colors
-    config.flake.modules.home.dainemo
-    config.flake.modules.home.fonts
-    config.flake.modules.home.git
-    config.flake.modules.home.hypr
-    config.flake.modules.home.niri
-    config.flake.modules.home.nushell
-    config.flake.modules.home.opencode
-    config.flake.modules.home.revdiff
-    config.flake.modules.home.rofi
-    config.flake.modules.home.yazi
-  ];
+  homeModules = config.nixed.home.commonModules ++ config.nixed.home.linuxModules;
 in
 {
   perSystem =
@@ -36,6 +21,7 @@ in
     system = linuxSystem;
     specialArgs = {
       inherit inputs linuxSystem;
+      inherit (config.nixed) fonts fontPackages;
     };
     modules = [
       inputs.disko.nixosModules.disko
