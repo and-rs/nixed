@@ -37,7 +37,13 @@ let
       specialArgs = {
         inherit pkgs inputs homeDir;
         inherit (pkgs.stdenv.hostPlatform) isDarwin isLinux;
-        inherit (config.nixed) palette paletteScript theme;
+        inherit (config.nixed)
+          palette
+          paletteScript
+          theme
+          fonts
+          radii
+          ;
       };
       modules = [ homeSchema ] ++ modules;
     }).config;

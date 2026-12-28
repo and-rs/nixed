@@ -1,5 +1,14 @@
-# Select the default palette for Amane and Alacritty.
+# Select the default palette for Amane, Alacritty, and desktop configs.
 theme = "tokyo-night"
+
+[radii]
+unit = 2
+multiplier = 1
+tiny = 1
+small = 2
+compact = 3
+normal = 4
+large = 8
 
 [palettes.gothicana]
 fg = "#ABADB4"

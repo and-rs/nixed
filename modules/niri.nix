@@ -1,0 +1,495 @@
+{ ... }:
+{
+  flake.modules.home.niri =
+    {
+      pkgs,
+      lib,
+      palette,
+      paletteScript,
+      radii,
+      homeDir,
+      ...
+    }:
+    let
+      compactRadius = toString (radii.unit * radii.multiplier * radii.compact);
+      niriPath = lib.concatStringsSep ":" [
+        "${homeDir}/.local/bin"
+        "${homeDir}/.local/share/bob/nvim-bin"
+        "${homeDir}/.nix-profile/bin"
+        "/nix/var/nix/profiles/default/bin"
+        "/run/current-system/sw/bin"
+        "${homeDir}/.bun/bin"
+        "${homeDir}/.cargo/bin"
+        "${homeDir}/.opencode/bin"
+        "${homeDir}/.config/nushell/execs"
+        "${homeDir}/.config/nushell/forgit/helpers"
+        "/usr/local/sbin"
+        "/usr/local/bin"
+        "/usr/sbin"
+        "/usr/bin"
+        "/sbin"
+        "/bin"
+      ];
+
+      niriConfig =
+        pkgs.runCommand "niri-config.kdl"
+          {
+            nativeBuildInputs = [
+              pkgs.nushell
+              pkgs.jq
+            ];
+          }
+          ''
+            set -o pipefail
+            surfaces="$(nu --no-config-file ${paletteScript} surfaces \
+              ${lib.escapeShellArg palette.bg} \
+              ${lib.escapeShellArg palette.blue})"
+            surface1="$(jq -er '.surface1' <<< "$surfaces")"
+            surface3="$(jq -er '.surface3' <<< "$surfaces")"
+
+            cat > "$out" <<EOF
+            spawn-at-startup "awww-daemon"
+            spawn-sh-at-startup "pgrep -x hypridle >/dev/null || hypridle"
+            spawn-sh-at-startup "globalprotect launch-ui"
+            spawn-sh-at-startup "sudo ~/.local/bin/xremap-niri"
+            spawn-sh-at-startup "~/.config/nushell/execs/&asus_defaults"
+            spawn-at-startup "amane_shell"
+            spawn-at-startup "polkitz"
+            screenshot-path "~/Pictures/Screenshots/screenshot-at-%Y-%m-%d-%H-%M-%S.png"
+            prefer-no-csd
+            overview {
+                zoom 0.666
+                backdrop-color "$surface1"
+                workspace-shadow {
+                    off
+                }
+            }
+            output "eDP-1" {
+                scale 1.6
+                backdrop-color "$surface1"
+            }
+            hotkey-overlay {
+                skip-at-startup
+                hide-not-bound
+            }
+            environment {
+                PATH "${niriPath}"
+                WAYLAND_DISPLAY "wayland-1"
+                QT_QPA_PLATFORM "wayland"
+                QT_QPA_PLATFORMTHEME "qt6ct"
+                QT_AUTO_SCREEN_SCALE_FACTOR "0"
+                QT_ENABLE_HIGHDPI_SCALING "0"
+                QT_SCREEN_SCALE_FACTORS "1"
+                QT_WAYLAND_FORCE_DPI "100"
+                ELECTRON_OZONE_PLATFORM_HINT "auto"
+                PROTON_ENABLE_WAYLAND "1"
+            }
+            cursor {
+                xcursor-theme "macOS"
+                xcursor-size 28
+                hide-when-typing
+            }
+            input {
+                // Switch the mod keys around: use Alt normally, and Super inside a nested window.
+                mod-key "Alt"
+                mod-key-nested "Super"
+                warp-mouse-to-focus
+                keyboard {
+                    repeat-delay 200
+                    repeat-rate 34
+                }
+                touchpad {
+                    tap
+                    drag-lock
+                    accel-speed 0.2
+                    accel-profile "flat"
+                    scroll-factor 0.08
+                    natural-scroll
+                    middle-emulation
+                    click-method "clickfinger"
+                }
+                mouse {
+                    accel-profile "flat"
+                    accel-speed 0
+                    scroll-factor 1
+                }
+            }
+            layout {
+                always-center-single-column true
+                gaps 6
+                background-color "transparent"
+                tab-indicator {
+                    off
+                }
+                default-column-width {
+                    proportion 0.5
+                }
+                center-focused-column "never"
+                preset-column-widths {
+                    proportion 0.5
+                    proportion 0.8
+                    proportion 1.0
+                }
+                preset-window-heights {
+                    proportion 1.0
+                    fixed 830
+                }
+                border {
+                    on
+                    width 3
+                    active-gradient from="${palette.blue}" to="$surface1" angle=180
+                    urgent-color "${palette.red}"
+                    inactive-color "$surface3"
+                }
+                focus-ring {
+                    off
+                    width 3
+                    inactive-color "#00000000"
+                }
+                shadow {
+                    off
+                    spread 0
+                    softness 0
+                    offset x=3 y=3
+                    draw-behind-window true
+                    color "''${surface1}60"
+                    inactive-color "''${surface1}30"
+                }
+            }
+            workspace "1"
+            workspace "2"
+            workspace "3"
+            workspace "4"
+            // globalprotect
+            window-rule {
+                match app-id="PanGPUI"
+                open-floating true
+                open-focused true
+            }
+            // general
+            window-rule {
+                open-maximized true
+                open-focused true
+                clip-to-geometry true
+                geometry-corner-radius ${compactRadius}
+                draw-border-with-background true
+            }
+            // windows without an app id
+            window-rule {
+                match app-id="^$"
+                border {
+                    off
+                }
+                focus-ring {
+                    off
+                }
+            }
+            // This is for tkinter with python native dialogs
+            window-rule {
+                match app-id="com.saivert.pwvucontrol"
+                match app-id="TkFDialog"
+                match app-id="launcher"
+                match app-id="Menu"
+                default-column-width {
+                    proportion 0.5
+                }
+                default-window-height {
+                    fixed 500
+                }
+                open-floating true
+                open-focused true
+            }
+            // These are smaller windows startup
+            window-rule {
+                match app-id="spotify"
+                match app-id="zathura"
+                match app-id="org.prismlauncher.PrismLauncher"
+                open-maximized false
+                open-floating false
+                default-window-height {
+                    proportion 1.0
+                }
+                default-column-width {
+                    proportion 0.6
+                }
+            }
+            window-rule {
+                match app-id="obsidian"
+                match app-id="org.gnome.Nautilus"
+                open-maximized false
+                default-column-width {
+                    proportion 0.5
+                }
+            }
+            window-rule {
+                match title="Discord Updater"
+                match app-id="GTK Application"
+                border {
+                    off
+                }
+                focus-ring {
+                    off
+                }
+            }
+            window-rule {
+                match app-id="^Alacritty$"
+                open-maximized false
+                default-column-width {
+                    proportion 0.82
+                }
+                background-effect {
+                    blur true
+                }
+            }
+            blur {
+                passes 2
+                offset 6
+                noise 0.08
+                saturation 0.7
+            }
+            window-rule {
+                match app-id="Alacritty"
+                match app-id="neovide"
+                match app-id="obsidian"
+                match app-id="steam"
+                match app-id="prismlauncher"
+                match app-id="Minecraft"
+                open-on-workspace "1"
+            }
+            window-rule {
+                match app-id="helium"
+                match app-id="firefox"
+                match app-id="spotify"
+                match app-id="zen-beta"
+                match app-id="google-chrome"
+                match app-id="microsoft-edge"
+                open-on-workspace "2"
+            }
+            window-rule {
+                // Teams meeting controls omit the regular Chrome window title suffix.
+                match app-id="^google-chrome$" title="Microsoft Teams$"
+                open-floating true
+                open-focused false
+                default-floating-position x=16 y=16 relative-to="bottom-right"
+                default-column-width {
+                    fixed 300
+                }
+                default-window-height {
+                    fixed 250
+                }
+            }
+            window-rule {
+                match app-id="discord"
+                match app-id="vesktop"
+                open-on-workspace "3"
+            }
+            window-rule {
+                match app-id="^org\\\\.keepassxc\\\\.KeePassXC$"
+                default-column-width {
+                    proportion 0.7
+                }
+                block-out-from "screencast"
+                open-on-workspace "3"
+                open-maximized false
+            }
+            window-rule {
+                match app-id=".virt-manager-wrapped"
+                match app-id="xfreerdp"
+                open-floating false
+                open-focused true
+                open-on-workspace "4"
+            }
+            layer-rule {
+                match namespace="awww-daemon"
+                place-within-backdrop true
+            }
+            binds {
+                XF86AudioPlay allow-when-locked=true {
+                    spawn "playerctl" "play-pause"
+                }
+                XF86AudioNext allow-when-locked=true {
+                    spawn "playerctl" "next"
+                }
+                XF86AudioPrev allow-when-locked=true {
+                    spawn "playerctl" "previous"
+                }
+                XF86AudioMicMute cooldown-ms=200 {
+                    spawn "amane_shell" "osd" "mic_mute"
+                }
+                Mod+XF86AudioRaiseVolume cooldown-ms=200 {
+                    spawn "amane_shell" "osd" "mic_up"
+                }
+                Mod+XF86AudioLowerVolume cooldown-ms=200 {
+                    spawn "amane_shell" "osd" "mic_down"
+                }
+                XF86AudioMute cooldown-ms=200 {
+                    spawn "amane_shell" "osd" "volume_mute"
+                }
+                XF86AudioRaiseVolume cooldown-ms=55 allow-when-locked=true {
+                    spawn "amane_shell" "osd" "volume_up"
+                }
+                XF86AudioLowerVolume cooldown-ms=55 allow-when-locked=true {
+                    spawn "amane_shell" "osd" "volume_down"
+                }
+                XF86MonBrightnessUp {
+                    spawn "amane_shell" "osd" "brightness_up"
+                }
+                XF86MonBrightnessDown {
+                    spawn "amane_shell" "osd" "brightness_down"
+                }
+                XF86KbdBrightnessUp {
+                    spawn "amane_shell" "osd" "keyboard_up"
+                }
+                XF86KbdBrightnessDown {
+                    spawn "amane_shell" "osd" "keyboard_down"
+                }
+                Mod+U allow-inhibiting=false {
+                    screenshot
+                }
+                Mod+Space repeat=false {
+                    spawn "~/.config/rofi/rofi_menu" "launch"
+                }
+                Mod+Super+L repeat=false {
+                    spawn-sh "~/.config/hypr/hyprlock_launch"
+                }
+                Mod+Return repeat=false {
+                    spawn "alacritty"
+                }
+                Mod+Q {
+                    close-window
+                }
+                Mod+Shift+Slash {
+                    show-hotkey-overlay
+                }
+                Mod+F {
+                    switch-focus-between-floating-and-tiling
+                }
+                Mod+Shift+S {
+                    switch-preset-window-height
+                }
+                Mod+S {
+                    switch-preset-column-width
+                }
+                Mod+H allow-inhibiting=false {
+                    focus-column-left
+                }
+                Mod+J allow-inhibiting=false {
+                    focus-window-down
+                }
+                Mod+K allow-inhibiting=false {
+                    focus-window-up
+                }
+                Mod+L allow-inhibiting=false {
+                    focus-column-right
+                }
+                Mod+Shift+H {
+                    move-column-left
+                }
+                Mod+Shift+J {
+                    move-window-down
+                }
+                Mod+Shift+K {
+                    move-window-up
+                }
+                Mod+Shift+L {
+                    move-column-right
+                }
+                Mod+1 allow-inhibiting=false {
+                    focus-workspace "1"
+                }
+                Mod+2 allow-inhibiting=false {
+                    focus-workspace "2"
+                }
+                Mod+3 allow-inhibiting=false {
+                    focus-workspace "3"
+                }
+                Mod+4 allow-inhibiting=false {
+                    focus-workspace "4"
+                }
+                Mod+Shift+1 {
+                    move-column-to-workspace "1"
+                }
+                Mod+Shift+2 {
+                    move-column-to-workspace "2"
+                }
+                Mod+Shift+3 {
+                    move-column-to-workspace "3"
+                }
+                Mod+Shift+4 {
+                    move-column-to-workspace "4"
+                }
+                Mod+WheelScrollDown {
+                    focus-workspace-down
+                }
+                Mod+WheelScrollUp {
+                    focus-workspace-up
+                }
+                Mod+Control+WheelScrollDown {
+                    focus-column-right
+                }
+                Mod+Control+WheelScrollUp {
+                    focus-column-left
+                }
+                Mod+BracketLeft {
+                    consume-or-expel-window-left
+                }
+                Mod+BracketRight {
+                    consume-or-expel-window-right
+                }
+                Mod+Shift+BracketLeft {
+                    consume-window-into-column
+                }
+                Mod+Shift+BracketRight {
+                    expel-window-from-column
+                }
+                Mod+Minus {
+                    set-column-width "-5%"
+                }
+                Mod+Equal {
+                    set-column-width "+5%"
+                }
+                Mod+Shift+Minus {
+                    set-window-height "-2%"
+                }
+                Mod+Shift+Equal {
+                    set-window-height "+2%"
+                }
+                Mod+Escape allow-inhibiting=false {
+                    toggle-keyboard-shortcuts-inhibit
+                }
+            }
+            animations {
+                slowdown 0.8
+                window-close {
+                    duration-ms 350
+                    curve "cubic-bezier" 0.05 0.7 0.1 1
+                }
+                window-open {
+                    duration-ms 350
+                    curve "cubic-bezier" 0.05 0.7 0.1 1
+                }
+                workspace-switch {
+                    curve "cubic-bezier" 0.05 0.7 0.1 1
+                }
+                horizontal-view-movement {
+                    curve "cubic-bezier" 0.05 0.7 0.1 1
+                }
+            }
+            EOF
+          '';
+
+      portalsConf = pkgs.writeText "niri-portals.conf" ''
+        [preferred]
+        default=gtk
+        org.freedesktop.impl.portal.ScreenCast=gnome
+        org.freedesktop.impl.portal.Screenshot=gnome
+        org.freedesktop.impl.portal.FileChooser=gtk
+      '';
+    in
+    {
+      xdgConfig = {
+        "niri/config.kdl" = niriConfig;
+        "xdg-desktop-portal/niri-portals.conf" = portalsConf;
+      };
+    };
+}

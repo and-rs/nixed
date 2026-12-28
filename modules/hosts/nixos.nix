@@ -14,8 +14,11 @@ let
     config.flake.modules.home.dainemo
     config.flake.modules.home.fonts
     config.flake.modules.home.git
+    config.flake.modules.home.hypr
+    config.flake.modules.home.niri
     config.flake.modules.home.nushell
     config.flake.modules.home.revdiff
+    config.flake.modules.home.rofi
     config.flake.modules.home.yazi
   ];
 in
