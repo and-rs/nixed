@@ -1,0 +1,10 @@
+[Unit]
+Description=Amane desktop shell
+PartOf=graphical-session.target
+
+[Service]
+Type=exec
+ExecStart=@out@/bin/amane_shell_release
+Restart=on-failure
+RestartSec=1s
+TimeoutStopSec=5s

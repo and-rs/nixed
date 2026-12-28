@@ -1,0 +1,8 @@
+version: 0.2
+phases:
+  install:
+    commands:
+      - bash infra/aws/scripts/install.sh
+  build:
+    commands:
+      - python3 infra/aws/scripts/build.py build

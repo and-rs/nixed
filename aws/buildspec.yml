@@ -1,8 +1,0 @@
-version: 0.2
-phases:
-  install:
-    commands:
-      - bash aws/scripts/install.sh
-  build:
-    commands:
-      - python3 aws/scripts/build.py build

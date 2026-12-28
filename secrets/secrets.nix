@@ -12,7 +12,7 @@ let
     map (font: {
       name = "fonts/${font.archive}";
       value.publicKeys = fontRecipients;
-    }) (import ../common/private-fonts-manifest.nix)
+    }) (import ../modules/packages/_private-fonts-manifest.nix)
   );
 in
 {

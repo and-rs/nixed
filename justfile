@@ -22,23 +22,32 @@ darwin-switch:
 
 # --- amadeus ---
 
-amadeus-install:
+# Update the Amadeus desktop from this checkout.
+amadeus-switch:
+  bash modules/hosts/_amadeus/switch.sh
+
+# --- Amane (with the packaged user service installed) ---
+
+_amane-switch:
   #!/usr/bin/env bash
   set -euo pipefail
-  sudo nix profile remove 0 >/dev/null 2>&1 || true
-  sudo nix profile install .#amadeus --impure
-  /nix/var/nix/profiles/default/bin/amadeus-chrome-extensions
-# /nix/var/nix/profiles/default/bin/private-fonts-profile-watch-install
+  state="$HOME/.local/state/nixed/amane"
+  mkdir -p "$state"
+  package=amane_amadeus
+  if [[ -e /etc/NIXOS ]]; then package=amane; fi
+  nix --extra-experimental-features 'nix-command flakes' build --out-link "$state/release" ".#$package"
+  systemctl --user restart amane.service
 
-amadeus-upgrade:
+amane-watch:
   #!/usr/bin/env bash
   set -euo pipefail
-  sudo env NIX_SSL_CERT_FILE=/etc/ssl/certs/ca-certificates.crt nix profile upgrade 0 --impure
-  /nix/var/nix/profiles/default/bin/amadeus-chrome-extensions
-# /nix/var/nix/profiles/default/bin/private-fonts-profile-watch-install
-
-dotfiles-update:
-  sudo nix flake lock --update-input dotfiles
+  state="$HOME/.local/state/nixed/amane"
+  mkdir -p "$state"
+  exec flock -n "$state/deploy.lock" \
+    nix --extra-experimental-features 'nix-command flakes' run .#watchexec -- \
+    --on-busy-update queue --shell=none \
+    --watch apps/amane --watch modules/amane.nix --watch modules/_amane --watch modules/theme --watch flake.lock \
+    -- just _amane-switch
 
 # --- font ---
 
@@ -48,7 +57,7 @@ font-encrypt src name:
   mkdir -p secrets/fonts
   archive="{{name}}.tar.gz.age"
   archive_json="$(nix eval --impure --raw --expr "builtins.toJSON \"$archive\"")"
-  nix eval --impure --raw --expr "let manifest = import ./common/private-fonts-manifest.nix; in if builtins.any (font: font.archive == $archive_json) manifest then \"ok\" else builtins.throw \"unknown private font archive: $archive\"" >/dev/null
+  nix eval --impure --raw --expr "let manifest = import ./modules/packages/_private-fonts-manifest.nix; in if builtins.any (font: font.archive == $archive_json) manifest then \"ok\" else builtins.throw \"unknown private font archive: $archive\"" >/dev/null
   tmp="$(mktemp --suffix=.tar.gz)"
   trap 'rm -f "$tmp"' EXIT
   tar -C "$(dirname "{{src}}")" -czf "$tmp" "$(basename "{{src}}")"
@@ -101,7 +110,7 @@ font-rekey:
 # --- Browser Limits ---
 
 browser-check:
-  nix build --no-link 'path:.#checks.'$(nix eval --impure --raw --expr builtins.currentSystem)'.browser-tools'
+  NIX_CONFIG='experimental-features = nix-command flakes' nix build --no-link 'path:.#checks.'$(NIX_CONFIG='experimental-features = nix-command flakes' nix eval --impure --raw --expr builtins.currentSystem)'.browser-tools'
 
 browser-limits-edit:
   #!/usr/bin/env bash
@@ -125,13 +134,13 @@ browser-limits-refresh:
   while IFS= read -r key; do
     [[ -z "$key" ]] || recipients+=(--recipient "$key")
   done <<< "$keys"
-  bun browser/browser-limits/rules.ts --encrypted secrets/browser-limits.age \
+  bun apps/browser/browser-limits/rules.ts --encrypted secrets/browser-limits.age \
     refresh --identity "$identity" "${recipients[@]}"
 
 # --- Infrastructure ---
 
 plan:
-  terraform -chdir=aws/infra plan
+  terraform -chdir=infra/aws/infra plan
 
 clean:
-  terraform -chdir=aws/infra destroy
+  terraform -chdir=infra/aws/infra destroy
