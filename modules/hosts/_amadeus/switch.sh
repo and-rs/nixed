@@ -8,6 +8,9 @@ fi
 
 cd -- "$(dirname -- "${BASH_SOURCE[0]}")/../../.."
 export NIX_CONFIG="${NIX_CONFIG:+$NIX_CONFIG$'\n'}extra-experimental-features = nix-command flakes"
+if [[ -e /etc/nix/nixed-netrc ]]; then
+	export NIX_CONFIG="${NIX_CONFIG}"$'\n'"netrc-file = /etc/nix/nixed-netrc"
+fi
 amane_state="$HOME/.local/state/nixed/amane"
 # For dotfiles recovery, use Hjem's standalone rollback with this state dir.
 hjem_state="${XDG_STATE_HOME:-$HOME/.local/state}/nixed/amadeus-dotfiles"

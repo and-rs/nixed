@@ -30,4 +30,6 @@
     stateVersion = 4;
     primaryUser = "and-rs";
   };
+
+  nixed.features.privateFonts.enable = true;
 }

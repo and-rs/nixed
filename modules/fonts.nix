@@ -32,6 +32,7 @@ in
         <?xml version="1.0"?>
         <!DOCTYPE fontconfig SYSTEM "fonts.dtd">
         <fontconfig>
+          <dir>/nix/var/nix/profiles/default/share/fonts</dir>
           <match target="pattern">
             <test name="prgname">
               <string>alacritty</string>

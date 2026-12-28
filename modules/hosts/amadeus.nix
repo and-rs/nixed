@@ -39,6 +39,10 @@ let
   amadeusSyncFonts = config.nixed.mkAmadeusFontSync pkgs;
   amadeusInstallSession = import ./_amadeus/niri-session.nix { inherit pkgs; };
   sharedFonts = config.nixed.fontPackages pkgs;
+  privateFonts = import ../packages/_private_fonts.nix {
+    inherit pkgs;
+    inherit (pkgs) lib;
+  };
 in
 {
   flake.hjemConfigurations.amadeus.manifest = config.nixed.home.mkHjemManifest {
@@ -63,6 +67,7 @@ in
             commonPackages
             ++ evaluatedHome.packages
             ++ sharedFonts
+            ++ lib.optionals privateFonts.configured privateFonts.packages
             ++ [
               (stablePkgs.azure-cli.override {
                 withExtensions = [

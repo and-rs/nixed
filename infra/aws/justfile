@@ -1,21 +1,27 @@
 set positional-arguments
 
+export AWS_REGION := env_var_or_default("AWS_REGION", "us-west-2")
+
+shell:
+    nix --extra-experimental-features 'nix-command flakes' develop ../..
+
 auth:
     aws sts get-caller-identity
 
 check:
     shellcheck scripts/*.sh
+    python3 -m unittest discover -s scripts -p 'test_*.py'
     terraform -chdir=infra fmt -check
     terraform -chdir=infra validate
 
 init:
-    terraform -chdir=infra init
+    eval "$(aws configure export-credentials --format env)" && terraform -chdir=infra init
 
 plan:
-    terraform -chdir=infra plan
+    eval "$(aws configure export-credentials --format env)" && terraform -chdir=infra plan
 
 apply:
-    terraform -chdir=infra apply
+    eval "$(aws configure export-credentials --format env)" && terraform -chdir=infra apply
 
 key-init:
     python3 scripts/cache.py key-init
@@ -37,3 +43,9 @@ stop id:
 
 fetch id:
     python3 scripts/cache.py fetch "$1"
+
+netrc *args:
+    python3 scripts/assets.py netrc "$@"
+
+font-upload src name:
+    python3 scripts/assets.py font-upload "$1" "$2"

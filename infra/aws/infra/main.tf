@@ -1,7 +1,14 @@
 terraform {
-  required_version = ">= 1.6"
+  required_version = ">= 1.10"
+  backend "s3" {
+    bucket       = "nixed-terraform-state"
+    key          = "nixed-build/terraform.tfstate"
+    region       = "us-east-1"
+    use_lockfile = true
+  }
   required_providers {
-    aws = { source = "hashicorp/aws", version = "~> 5.0" }
+    aws     = { source = "hashicorp/aws", version = "~> 5.0" }
+    archive = { source = "hashicorp/archive", version = "~> 2.0" }
   }
 }
 

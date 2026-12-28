@@ -4,7 +4,7 @@ fmt:
   nix --extra-experimental-features 'nix-command flakes' fmt
 
 check-auth:
-  aws sts get-caller-identity
+  AWS_REGION="${AWS_REGION:-us-west-2}" aws sts get-caller-identity
 
 gc:
   sudo nix-collect-garbage --delete-old
@@ -13,15 +13,33 @@ gc:
 # --- nixos ---
 
 nixos-switch:
-  sudo nixos-rebuild switch --flake .#default
+  #!/usr/bin/env bash
+  set -euo pipefail
+  args=()
+  if [[ -e /etc/nix/nixed-netrc ]]; then
+    args+=(--option netrc-file /etc/nix/nixed-netrc)
+  fi
+  sudo nixos-rebuild switch --flake .#default "${args[@]}"
 
 nixos-boot:
-  sudo nixos-rebuild boot --flake .#default
+  #!/usr/bin/env bash
+  set -euo pipefail
+  args=()
+  if [[ -e /etc/nix/nixed-netrc ]]; then
+    args+=(--option netrc-file /etc/nix/nixed-netrc)
+  fi
+  sudo nixos-rebuild boot --flake .#default "${args[@]}"
 
 # --- darwin ---
 
 darwin-switch:
-  sudo darwin-rebuild switch --flake .#M1
+  #!/usr/bin/env bash
+  set -euo pipefail
+  args=()
+  if [[ -e /etc/nix/nixed-netrc ]]; then
+    args+=(--option netrc-file /etc/nix/nixed-netrc)
+  fi
+  sudo darwin-rebuild switch --flake .#M1 "${args[@]}"
 
 # --- amadeus ---
 
@@ -55,64 +73,6 @@ amane-watch:
     --on-busy-update queue --shell=none \
     --watch apps/amane --watch modules/amane.nix --watch modules/_amane --watch modules/theme --watch flake.lock \
     -- just _amane-switch
-
-# --- font ---
-
-font-encrypt src name:
-  #!/usr/bin/env bash
-  set -euo pipefail
-  mkdir -p secrets/fonts
-  archive="{{name}}.tar.gz.age"
-  archive_json="$(nix eval --impure --raw --expr "builtins.toJSON \"$archive\"")"
-  nix eval --impure --raw --expr "let manifest = import ./modules/packages/_private-fonts-manifest.nix; in if builtins.any (font: font.archive == $archive_json) manifest then \"ok\" else builtins.throw \"unknown private font archive: $archive\"" >/dev/null
-  tmp="$(mktemp --suffix=.tar.gz)"
-  trap 'rm -f "$tmp"' EXIT
-  tar -C "$(dirname "{{src}}")" -czf "$tmp" "$(basename "{{src}}")"
-  keys_expr="builtins.concatStringsSep \"\\n\" ((import ./secrets/secrets.nix).\"fonts/$archive\".publicKeys)"
-  keys="$(nix eval --impure --raw --expr "$keys_expr")"
-  recipients=()
-  while IFS= read -r k; do
-    [ -n "$k" ] && recipients+=("-r" "$k")
-  done <<< "$keys"
-  age "${recipients[@]}" -o "secrets/fonts/{{name}}.tar.gz.age" "$tmp"
-
-font-rekey:
-  #!/usr/bin/env bash
-  set -euo pipefail
-  identity="${AGENIX_IDENTITY:-$HOME/.ssh/agenix}"
-  shopt -s nullglob
-  files=(secrets/fonts/*.age)
-  if ((${#files[@]} == 0)); then
-    echo "no private font archives found" >&2
-    exit 1
-  fi
-
-  stage="$(mktemp -d secrets/fonts/.font-rekey.XXXXXX)"
-  trap 'rm -rf "$stage"' EXIT
-
-  for file in "${files[@]}"; do
-    rule="${file#secrets/}"
-    keys_expr="builtins.concatStringsSep \"\\n\" ((import ./secrets/secrets.nix).\"$rule\".publicKeys)"
-    keys="$(nix eval --impure --raw --expr "$keys_expr")"
-    recipients=()
-    while IFS= read -r key; do
-      [ -n "$key" ] && recipients+=("-r" "$key")
-    done <<< "$keys"
-    if ((${#recipients[@]} == 0)); then
-      echo "no recipients configured for $rule" >&2
-      exit 1
-    fi
-
-    staged="$stage/$(basename "$file")"
-    age --decrypt --identity "$identity" -- "$file" \
-      | age "${recipients[@]}" --output "$staged"
-    age --decrypt --identity "$identity" -- "$staged" \
-      | tar --list --gzip >/dev/null
-  done
-
-  for file in "${files[@]}"; do
-    mv -- "$stage/$(basename "$file")" "$file"
-  done
 
 # --- Browser Limits ---
 
@@ -154,8 +114,8 @@ opencode-setup:
 
 # --- Infrastructure ---
 
-plan:
-  terraform -chdir=infra/aws/infra plan
+mod aws 'infra/aws/justfile'
 
-clean:
-  terraform -chdir=infra/aws/infra destroy
+# Enter the Nix devShell with awscli, terraform, and repo tooling.
+shell:
+  nix --extra-experimental-features 'nix-command flakes' develop
