@@ -28,12 +28,16 @@ let
     };
 
   evalHome =
-    { pkgs, modules }:
+    {
+      pkgs,
+      modules,
+      homeDir ? "",
+    }:
     (lib.evalModules {
       specialArgs = {
-        inherit pkgs inputs;
+        inherit pkgs inputs homeDir;
         inherit (pkgs.stdenv.hostPlatform) isDarwin isLinux;
-        inherit (config.nixed) palette paletteScript;
+        inherit (config.nixed) palette paletteScript theme;
       };
       modules = [ homeSchema ] ++ modules;
     }).config;
@@ -46,7 +50,10 @@ let
       configHome,
     }:
     let
-      evaluated = evalHome { inherit pkgs modules; };
+      evaluated = evalHome {
+        inherit pkgs modules;
+        homeDir = home;
+      };
       toEntries =
         base: files:
         lib.mapAttrsToList (path: source: {
@@ -66,9 +73,17 @@ let
 
   mkHomeManagerModule =
     { modules }:
-    { pkgs, lib, ... }:
+    {
+      config,
+      pkgs,
+      lib,
+      ...
+    }:
     let
-      evaluated = evalHome { inherit pkgs modules; };
+      evaluated = evalHome {
+        inherit pkgs modules;
+        homeDir = config.home.homeDirectory;
+      };
     in
     {
       xdg.configFile = lib.mapAttrs (_: source: { inherit source; }) evaluated.xdgConfig;

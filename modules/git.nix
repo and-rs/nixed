@@ -88,12 +88,17 @@
         [includeIf "gitdir:~/Work/"]
             path = ~/.gitconfig_work
       '';
+      gitIgnore = pkgs.writeText "git_ignore" ''
+        .env
+        local_scripts/
+      '';
     in
     {
       homeFiles = {
         ".gitconfig" = gitConfig;
         ".gitconfig_delta" = deltaConfig;
       };
+      xdgConfig."git/ignore" = gitIgnore;
     };
 
   flake.modules.home.gitWork =

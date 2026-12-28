@@ -7,6 +7,7 @@ in
 {
   nixed = {
     inherit palette;
+    theme = settings.theme;
     paletteScript = ./palette.nu;
   };
 }
