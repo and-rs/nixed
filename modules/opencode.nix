@@ -16,6 +16,29 @@
       modifier = if isLinux then "alt" else "super";
       underscore = builtins.replaceStrings [ "-" ] [ "_" ];
 
+      pluginDeps =
+        pkgs.runCommand "opencode-plugin-deps"
+          {
+            nativeBuildInputs = [ pkgs.bun ];
+            outputHash = "sha256-Fo0/5tibGbi86bzBAkruFNaAF4CVeG2mFt3SA2RU8pc=";
+            outputHashMode = "recursive";
+          }
+          ''
+            export HOME="$TMPDIR"
+            cp ${../apps/opencode/package.json} package.json
+            cp ${../apps/opencode/bun.lock} bun.lock
+            bun install --frozen-lockfile --production --omit=optional --ignore-scripts \
+              --linker=hoisted --backend=copyfile
+            mv node_modules "$out"
+          '';
+
+      pluginTree = pkgs.runCommand "opencode-plugins" { } ''
+        mkdir -p "$out"
+        cp -r ${../apps/opencode/cli_plugins} "$out/cli_plugins"
+        cp -r ${../apps/opencode/plugins} "$out/plugins"
+        cp -r ${pluginDeps} "$out/node_modules"
+      '';
+
       cliConfig = pkgs.writeText "opencode-cli.json" (
         builtins.toJSON {
           "$schema" = "https://opencode.ai/v2/cli.json";
@@ -386,9 +409,9 @@
         "opencode/tsconfig.json" = ../apps/opencode/tsconfig.json;
         "opencode/cli.json" = cliConfig;
         "opencode/agents/delegate.md" = delegateAgent;
-        "opencode/cli_plugins" = ../apps/opencode/cli_plugins;
+        "opencode/cli_plugins" = "${pluginTree}/cli_plugins";
         "opencode/commands" = ../apps/opencode/commands;
-        "opencode/plugins" = ../apps/opencode/plugins;
+        "opencode/plugins" = "${pluginTree}/plugins";
         "opencode/skills" = ../apps/opencode/skills;
         "opencode/sounds" = ../apps/opencode/sounds;
       }

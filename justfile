@@ -151,7 +151,6 @@ opencode-check:
 
 opencode-setup:
   bun install --cwd apps/opencode --frozen-lockfile
-  bun install --cwd "$HOME/.config/opencode" --frozen-lockfile
 
 # --- Infrastructure ---
 

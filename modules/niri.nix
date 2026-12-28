@@ -13,6 +13,7 @@
     let
       compactRadius = toString (radii.unit * radii.multiplier * radii.compact);
       niriPath = lib.concatStringsSep ":" [
+        "/run/wrappers/bin"
         "${homeDir}/.local/bin"
         "${homeDir}/.local/share/bob/nvim-bin"
         "${homeDir}/.nix-profile/bin"
