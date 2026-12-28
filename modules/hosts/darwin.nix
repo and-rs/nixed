@@ -8,6 +8,7 @@ let
     config.flake.modules.home.colors
     config.flake.modules.home.dainemo
     config.flake.modules.home.git
+    config.flake.modules.home.nushell
     config.flake.modules.home.revdiff
     config.flake.modules.home.yazi
   ];

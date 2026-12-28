@@ -1,0 +1,82 @@
+blocks:
+  - type: prompt
+    alignment: left
+    segments:
+      - type: shell
+        background: "black"
+        foreground: "darkGray"
+        template: "<cyan> {{ .Name }}</> "
+      - type: path
+        foreground: "blue"
+        background: "black"
+        template: "{{ .Path }} "
+        options:
+          style: agnoster_short
+      - type: git
+        foreground: "white"
+        template: |
+          {{- if gt .StashCount 0 }} <darkGray>*{{ .StashCount }}</>{{ end -}}
+          {{- if gt .Behind 0 }} <magenta>↓{{ .Behind }}</>{{ end -}}
+          {{- if gt .Ahead 0 }} <cyan>↑{{ .Ahead }}</>{{ end -}}
+          {{- if .Staging.Changed }} <blue>[{{ .Staging.String }}]</>{{ end -}}
+          {{- if .Working.Modified }} <green>!{{ .Working.Modified }}</>{{ end -}}
+          {{- if .Working.Untracked }} <yellow>?{{ .Working.Untracked }}</>{{ end -}}
+          {{- if .Working.Deleted }} <red>x{{ .Working.Deleted }}</>{{ end -}}
+          {{- if .Working.Unmerged }} <red>?{{ .Working.Unmerged }}</>{{ end -}}
+        options:
+          fetch_status: true
+          branch_icon: ""
+      - type: executiontime
+        template: " <darkGray>took</> <blue>{{ .FormattedMs }}</>"
+        options:
+          threshold: 1000
+  - type: prompt
+    alignment: left
+    newline: true
+    segments:
+      - type: git
+        foreground: "white"
+        template: "<darkGray>on</> <cyan>{{ .HEAD }}</>{{- $origin := index .Remotes \"origin\" -}}{{- if .User.Email -}}{{- $email := replaceP \"^.*@\" .User.Email \"\" -}}{{- if contains \"dev.azure.com\" $origin }} <darkGray>[</><magenta>{{ $email }} · azure</><darkGray>]</>{{- else if contains \"github.com\" $origin }} <darkGray>[</><magenta>{{ $email }} · github</><darkGray>]</>{{- else }} <darkGray>[</><magenta>{{ $email }}</><darkGray>]</>{{- end -}}{{- else if contains \"dev.azure.com\" $origin }} <darkGray>[</><magenta>azure</><darkGray>]</>{{- else if contains \"github.com\" $origin }} <darkGray>[</><magenta>github</><darkGray>]</>{{- end -}}"
+        options:
+          fetch_status: false
+          fetch_user: true
+          branch_icon: ""
+          branch_identical_icon: ""
+          branch_ahead_icon: ""
+          branch_behind_icon: ""
+          branch_gone_icon: ""
+          commit_icon: "detached "
+          tag_icon: ""
+          rebase_icon: "rebase "
+          cherry_pick_icon: ""
+          revert_icon: ""
+          merge_icon: "merge "
+          no_commits_icon: ""
+  - type: prompt
+    alignment: left
+    newline: true
+    segments:
+      - type: text
+        foreground: "darkGray"
+        template: " "
+      - type: text
+        foreground: "darkGray"
+        template: '{{ if eq .Env.POSH_DIRENV "loading" }}<yellow>direnv…</> {{ else if eq .Env.POSH_DIRENV "ready" }}direnv {{ end }}'
+      - type: python
+        foreground: "darkGray"
+        template: "{{ if .Venv }}venv {{ .Venv }} {{ end }}"
+        options:
+          display_mode: environment
+          fetch_virtual_env: true
+          fetch_version: false
+      - type: status
+        foreground: "cyan"
+        foreground_templates:
+          - "{{ if .Error }}red{{ end }}"
+        template: "{{ if .Error }} {{ .Code }} {{ end }}<b>λ</b>"
+        options:
+          always_enabled: true
+final_space: true
+secondary_prompt:
+  foreground: "darkGray"
+  template: "▎ "

@@ -1,0 +1,11 @@
+#!/usr/bin/env -S nu
+
+def main [] {
+  with-env {GIT_TERMINAL_PROMPT: "0"} {
+    let diff = (
+      git --no-pager diff --staged --color=never
+      | decode utf-8
+    )
+    print $diff
+  }
+}

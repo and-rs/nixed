@@ -1,0 +1,60 @@
+#!/usr/bin/env -S nu -n
+
+def repo-root [] {
+  let result = (git rev-parse --show-toplevel | complete)
+  if $result.exit_code != 0 {
+    error make {msg: "Not in a git repository"}
+  }
+
+  let root = ($result.stdout | str trim)
+  if ($root | is-empty) {
+    error make {msg: "Could not resolve the Git worktree"}
+  }
+
+  realpath $root | str trim
+}
+
+def state-path [root: string] {
+  let state_home = ($env.XDG_STATE_HOME? | default ($env.HOME | path join ".local" "state"))
+  let key = ($root | hash sha256 | into string | str trim)
+  $state_home | path join "opencode" "quickfix" $"($key).json"
+}
+
+def open-quickfix [entries: list] {
+  if ($entries | is-empty) {
+    error make {msg: "The quickfix list is empty"}
+  }
+
+  let json = ($entries | to json -r)
+  let set_list = ("call setqflist(" + $json + ", 'r')")
+  run-external $env.EDITOR "-c" $set_list "-c" "cfirst" "-c" "copen" "-c" "wincmd p"
+}
+
+def main [] {
+  try {
+    let root = (repo-root)
+    let state_file = (state-path $root)
+    if not ($state_file | path exists) {
+      error make {msg: "No model quickfix list has been stored for this repository"}
+    }
+
+    let state = (
+      try { open $state_file } catch {|error|
+        error make {msg: $"Could not read model quickfix state: ($error.msg)"}
+      }
+    )
+    if $state.worktree != $root {
+      error make {msg: "The stored quickfix list belongs to a different repository"}
+    }
+
+    open-quickfix $state.entries
+  } catch {|error|
+    let message = ($error.msg? | default "An unexpected quickfix error occurred")
+    print ""
+    print $"Quickfix: ($message)"
+    print ""
+    print "Press Enter to close."
+    input
+    exit 1
+  }
+}

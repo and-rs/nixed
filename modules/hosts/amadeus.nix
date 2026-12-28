@@ -19,6 +19,7 @@ let
     config.flake.modules.home.fonts
     config.flake.modules.home.git
     config.flake.modules.home.gitWork
+    config.flake.modules.home.nushell
     config.flake.modules.home.revdiff
     config.flake.modules.home.xremap
     config.flake.modules.home.yazi
