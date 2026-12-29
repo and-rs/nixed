@@ -49,7 +49,6 @@ let
         name = "emacs_macos";
         application.not = [
           "imv"
-          "krato"
           "com.mitchellh.ghostty"
           "com.mitchellh.ghostty-debug"
           "steam_app_813780"

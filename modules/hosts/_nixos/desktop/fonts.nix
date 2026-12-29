@@ -10,8 +10,6 @@
       fontPackages pkgs
       ++ (with pkgs; [
         adwaita-fonts
-        nerd-fonts.symbols-only
-        material-symbols
       ]);
     fontconfig = {
       enable = true;

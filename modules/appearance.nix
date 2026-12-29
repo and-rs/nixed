@@ -12,7 +12,7 @@ let
     terminalSize = 12;
   };
 
-  radiusUnit = 2;
+  radiusUnit = 0;
   radiusMultiplier = 1;
   scaleRadius = factor: radiusUnit * radiusMultiplier * factor;
   radii = {

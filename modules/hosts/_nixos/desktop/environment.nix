@@ -66,9 +66,9 @@ in
 
     xwayland-satellite
     gpu-screen-recorder
-    polkitz
     wl-clipboard
     xwayland
+    polkitz
     upower
     slurp
     grim

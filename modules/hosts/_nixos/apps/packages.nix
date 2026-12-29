@@ -50,11 +50,11 @@ let
     thermald
     pciutils
     nftables
-    imv
     parted
     sbctl
     satty
     xrdb
+    imv
     mpv
     dig
   ];
