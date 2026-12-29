@@ -1,7 +1,7 @@
 { lib, ... }:
 let
   # Type `palettes.` for LSP autocomplete.
-  selected = palettes.flexoki-light;
+  selected = palettes.github-dark;
 
   fonts = {
     ui = "SF Pro";
