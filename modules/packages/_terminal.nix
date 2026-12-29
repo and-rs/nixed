@@ -46,6 +46,7 @@ with pkgs;
   ncdu
   nmap
   git
+  watchexec
   eza
   fd
   gh

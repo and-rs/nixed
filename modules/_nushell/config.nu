@@ -107,11 +107,7 @@ if (
   and ($env.TMUX? | default "" | is-empty)
   and (which tmux | is-not-empty)
 ) {
-	if (tmux has-session | complete).exit_code == 0 {
-		exec tmux -u attach-session
-	}
-
-	exec tmux -u new-session
+	exec tmux -u new-session -A -s alpha
 }
 
 # custom oh-my-posh setup & misc

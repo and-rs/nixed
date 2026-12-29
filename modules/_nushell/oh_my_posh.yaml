@@ -2,19 +2,18 @@ blocks:
   - type: prompt
     alignment: left
     segments:
-      - type: shell
-        background: "black"
-        foreground: "darkGray"
-        template: "<cyan> {{ .Name }}</> "
       - type: path
         foreground: "blue"
         background: "black"
-        template: "{{ .Path }} "
+        template: '{{- if not (.Segments.Contains "Git") }} {{ .Path }} {{ end -}}'
         options:
           style: agnoster_short
       - type: git
         foreground: "white"
         template: |
+          {{- $repo := .RepoName -}}
+          {{- if .IsWorkTree }}{{- $repo = base .MainWorktree }}{{- end -}}
+          <blue,black> {{ $repo }}{{- if and .RelativeDir (ne .RelativeDir ".") }}/{{ .RelativeDir }}{{ end }} </> <darkGray>on</> <cyan>{{ .HEAD }}</>
           {{- if gt .StashCount 0 }} <darkGray>*{{ .StashCount }}</>{{ end -}}
           {{- if gt .Behind 0 }} <magenta>↓{{ .Behind }}</>{{ end -}}
           {{- if gt .Ahead 0 }} <cyan>↑{{ .Ahead }}</>{{ end -}}
@@ -25,21 +24,7 @@ blocks:
           {{- if .Working.Unmerged }} <red>?{{ .Working.Unmerged }}</>{{ end -}}
         options:
           fetch_status: true
-          branch_icon: ""
-      - type: executiontime
-        template: " <darkGray>took</> <blue>{{ .FormattedMs }}</>"
-        options:
-          threshold: 1000
-  - type: prompt
-    alignment: left
-    newline: true
-    segments:
-      - type: git
-        foreground: "white"
-        template: "<darkGray>on</> <cyan>{{ .HEAD }}</>{{- $origin := index .Remotes \"origin\" -}}{{- if .User.Email -}}{{- $email := replaceP \"^.*@\" .User.Email \"\" -}}{{- if contains \"dev.azure.com\" $origin }} <darkGray>[</><magenta>{{ $email }} · azure</><darkGray>]</>{{- else if contains \"github.com\" $origin }} <darkGray>[</><magenta>{{ $email }} · github</><darkGray>]</>{{- else }} <darkGray>[</><magenta>{{ $email }}</><darkGray>]</>{{- end -}}{{- else if contains \"dev.azure.com\" $origin }} <darkGray>[</><magenta>azure</><darkGray>]</>{{- else if contains \"github.com\" $origin }} <darkGray>[</><magenta>github</><darkGray>]</>{{- end -}}"
-        options:
-          fetch_status: false
-          fetch_user: true
+          fetch_user: false
           branch_icon: ""
           branch_identical_icon: ""
           branch_ahead_icon: ""
@@ -52,6 +37,10 @@ blocks:
           revert_icon: ""
           merge_icon: "merge "
           no_commits_icon: ""
+      - type: executiontime
+        template: " <darkGray>took</> <blue>{{ .FormattedMs }}</>"
+        options:
+          threshold: 1000
   - type: prompt
     alignment: left
     newline: true
@@ -69,6 +58,9 @@ blocks:
           display_mode: environment
           fetch_virtual_env: true
           fetch_version: false
+      - type: text
+        foreground: "darkGray"
+        template: '{{ if .Segments.Contains "Git" }}{{ $origin := lower (default "" (index .Segments.Git.Remotes "origin")) }}{{ if contains "dev.azure.com" $origin }}[<magenta>az</>] {{ else if contains "github.com" $origin }}[<magenta>gh</>] {{ else if contains "gitlab.com" $origin }}[<magenta>gl</>] {{ else if contains "bitbucket" $origin }}[<magenta>bb</>] {{ end }}{{ end }}'
       - type: status
         foreground: "cyan"
         foreground_templates:
