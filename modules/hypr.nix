@@ -22,8 +22,7 @@
         set -euo pipefail
 
         runtime_dir="''${XDG_RUNTIME_DIR:-}"
-        config_home="''${XDG_CONFIG_HOME:-''${HOME:?HOME must be set}/.config}"
-        template_config="$config_home/hypr/hyprlock.conf"
+        template_config="''${HOME:?HOME must be set}/.config/hypr/hyprlock.conf"
 
         if [[ -z "$runtime_dir" || ! -d "$runtime_dir" ]]; then
             printf '%s\n' 'hyprlock-launch: XDG_RUNTIME_DIR is unavailable' >&2

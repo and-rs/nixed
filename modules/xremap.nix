@@ -183,7 +183,6 @@ in
           exit 1
         fi
 
-        config_home="''${XDG_CONFIG_HOME:-$user_home/.config}"
         log_file="/tmp/xremap-niri-$user_name.log"
         pid_file="/tmp/xremap-niri-$user_name.pid"
 
@@ -200,7 +199,7 @@ in
           mv "$log_file" "$log_file.1"
         fi
 
-        nohup ${pkgs.xremap}/bin/xremap --watch=config,device "$config_home/xremap/config.yaml" \
+        nohup ${pkgs.xremap}/bin/xremap --watch=config,device "$user_home/.config/xremap/config.yaml" \
           >"$log_file" 2>&1 </dev/null &
         echo "$!" >"$pid_file"
       '';

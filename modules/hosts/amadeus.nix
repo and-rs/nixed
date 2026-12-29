@@ -22,8 +22,6 @@ let
     ];
 
   home = builtins.getEnv "HOME";
-  xdg = builtins.getEnv "XDG_CONFIG_HOME";
-  configHome = if xdg == "" then "${home}/.config" else xdg;
 
   evaluatedHome = config.nixed.home.evalHome {
     inherit pkgs;
@@ -46,7 +44,7 @@ let
 in
 {
   flake.hjemConfigurations.amadeus.manifest = config.nixed.home.mkHjemManifest {
-    inherit pkgs home configHome;
+    inherit pkgs home;
     modules = homeModules;
   };
 

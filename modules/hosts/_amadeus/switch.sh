@@ -72,7 +72,7 @@ if ! [[ "$profile/share/systemd/user/amane.service" -ef "$bundle/share/systemd/u
 	exit 1
 fi
 
-amane_service_link="${XDG_CONFIG_HOME:-$HOME/.config}/systemd/user/amane.service"
+amane_service_link="$HOME/.config/systemd/user/amane.service"
 prev_amane_service=$(readlink -f "$amane_service_link" 2>/dev/null || true)
 nix run .#hjem -- standalone switch --state-dir "$hjem_state" "${hjem_args[@]}"
 cleared_local_amane=0

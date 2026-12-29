@@ -23,6 +23,7 @@ let
     export XDG_SESSION_TYPE=wayland
     export XDG_CURRENT_DESKTOP=niri
     export XDG_SESSION_DESKTOP=niri
+    export XDG_CONFIG_HOME="$HOME/.config"
 
     export PATH="$HOME/.nix-profile/bin:/nix/var/nix/profiles/default/bin:$PATH"
     export XDG_DATA_DIRS="$HOME/.nix-profile/share:/nix/var/nix/profiles/default/share:/usr/local/share:/usr/share:''${XDG_DATA_DIRS:-}"
@@ -33,6 +34,7 @@ let
       XDG_SESSION_TYPE \
       XDG_CURRENT_DESKTOP \
       XDG_SESSION_DESKTOP \
+      XDG_CONFIG_HOME \
       XDG_DATA_DIRS \
       PATH
 
@@ -41,6 +43,7 @@ let
         XDG_SESSION_TYPE \
         XDG_CURRENT_DESKTOP \
         XDG_SESSION_DESKTOP \
+        XDG_CONFIG_HOME \
         XDG_DATA_DIRS \
         PATH
     fi

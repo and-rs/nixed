@@ -54,7 +54,6 @@ let
       pkgs,
       modules,
       home,
-      configHome,
     }:
     let
       evaluated = evalHome {
@@ -70,12 +69,11 @@ let
           clobber = false;
         }) files;
     in
-    assert lib.assertMsg (
-      lib.hasPrefix "/" home && lib.hasPrefix "/" configHome
-    ) "Hjem dotfiles require absolute HOME and XDG_CONFIG_HOME paths; evaluate with --impure.";
+    assert lib.assertMsg (lib.hasPrefix "/" home)
+      "Hjem dotfiles require an absolute HOME; evaluate with --impure.";
     {
       version = 3;
-      files = (toEntries configHome evaluated.xdgConfig) ++ (toEntries home evaluated.homeFiles);
+      files = (toEntries "${home}/.config" evaluated.xdgConfig) ++ (toEntries home evaluated.homeFiles);
     };
 
   mkHjemModule =
