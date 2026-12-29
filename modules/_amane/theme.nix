@@ -11,10 +11,11 @@ let
       accent = palette.blue;
       success = palette.green;
       destructive = palette.red;
-      font = "Inter";
+      font = "SF Pro";
+      # grain, soft_value, underwater
       transition_effect = "soft_value";
-      transition_duration_ms = 300;
-      transition_opacity = 0.5;
+      transition_duration_ms = 150;
+      transition_opacity = 0.2;
       radius = {
         small = 4;
         normal = 8;

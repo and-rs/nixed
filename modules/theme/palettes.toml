@@ -1,5 +1,5 @@
 # Select the default palette for Amane, Alacritty, and desktop configs.
-theme = "tokyo-night"
+theme = "neovim-light"
 
 [radii]
 unit = 2

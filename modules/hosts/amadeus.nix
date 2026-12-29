@@ -89,6 +89,7 @@ in
               pkgs.mpv
 
               pkgs.awww
+              config.packages.hjem
               config.packages.amane_amadeus
               pkgs.niri
               pkgs.grim
