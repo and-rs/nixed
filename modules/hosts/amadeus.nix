@@ -21,8 +21,6 @@ let
       }
     ];
 
-  home = builtins.getEnv "HOME";
-
   evaluatedHome = config.nixed.home.evalHome {
     inherit pkgs;
     modules = homeModules;
@@ -43,10 +41,16 @@ let
   };
 in
 {
-  flake.hjemConfigurations.amadeus.manifest = config.nixed.home.mkHjemManifest {
-    inherit pkgs home;
-    modules = homeModules;
-  };
+  flake.hjemConfigurations.amadeus.manifest =
+    home:
+    pkgs.writeText "amadeus-hjem-manifest.json" (
+      builtins.toJSON (
+        config.nixed.home.mkHjemManifest {
+          inherit pkgs home;
+          modules = homeModules;
+        }
+      )
+    );
 
   perSystem =
     {

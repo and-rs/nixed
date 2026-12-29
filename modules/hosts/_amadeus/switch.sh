@@ -16,7 +16,6 @@ amane_state="$HOME/.local/state/nixed/amane"
 hjem_state="${XDG_STATE_HOME:-$HOME/.local/state}/nixed/amadeus-dotfiles"
 profile=/nix/var/nix/profiles/default
 bundle_attr=packages.x86_64-linux.amadeus
-hjem_args=(--impure --flake . --flake-attr hjemConfigurations.amadeus)
 
 mkdir -p "$amane_state"
 exec 9>"$amane_state/deploy.lock"
@@ -26,8 +25,13 @@ if ! flock -n 9; then
 fi
 systemctl --user show-environment >/dev/null
 
-manifest=$(nix eval --impure --json .#hjemConfigurations.amadeus.manifest)
-targets=$(jq -er '.files[].target' <<<"$manifest")
+# Pass HOME as data without allowing Nix string interpolation.
+home_arg=$(jq -nr --arg home "$HOME" '$home | @json | @json | split("${") | join("\\${")')
+manifest_drv=$(nix eval --raw .#hjemConfigurations.amadeus.manifest \
+	--apply "manifest: (manifest (builtins.fromJSON $home_arg)).drvPath")
+manifest=$(nix build --no-link --print-out-paths "$manifest_drv^out")
+hjem_args=(--manifest "$manifest")
+targets=$(jq -er '.files[].target' "$manifest")
 current="$hjem_state/current/manifest.json"
 while IFS= read -r target; do
 	if [[ ! -e $target && ! -L $target ]]; then
@@ -44,7 +48,7 @@ while IFS= read -r target; do
 done <<<"$targets"
 
 nix run .#hjem -- standalone build --state-dir "$hjem_state" "${hjem_args[@]}"
-bundle=$(nix build --impure --no-link --print-out-paths .#amadeus)
+bundle=$(nix build --no-link --print-out-paths .#amadeus)
 
 installed=$(nix profile list --profile "$profile" --json | jq -c --arg attr "$bundle_attr" \
 	'[.elements | to_entries[] | select(.value.attrPath == $attr)] | if length > 1 then error("Multiple Amadeus bundles installed") else first // empty end')
@@ -65,7 +69,7 @@ fi
 if [[ -n $action ]]; then
 	sudo env NIX_SSL_CERT_FILE="${NIX_SSL_CERT_FILE:-/etc/ssl/certs/ca-certificates.crt}" \
 		nix --extra-experimental-features 'nix-command flakes' profile "$action" \
-		--profile "$profile" --impure "$element"
+		--profile "$profile" "$element"
 fi
 if ! [[ "$profile/share/systemd/user/amane.service" -ef "$bundle/share/systemd/user/amane.service" ]]; then
 	echo 'The Amadeus profile did not expose the expected packaged user service.' >&2
