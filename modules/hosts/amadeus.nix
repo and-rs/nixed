@@ -9,6 +9,8 @@ let
   pkgs = config.nixed.amadeusPkgs;
   stablePkgs = inputs.stable.legacyPackages.${linuxSystem};
   amane = self.packages.${linuxSystem}.amane_amadeus;
+  # The upstream overlay reads the deprecated pkgs.system on x86_64.
+  nixgl = import inputs.nixgl { inherit pkgs; };
 
   homeModules =
     config.nixed.home.commonModules
@@ -122,7 +124,7 @@ in
               pkgs.ty
               pkgs.ruff
 
-              (pkgs.nixgl.nixGLCommon pkgs.nixgl.nixGLMesa)
+              (nixgl.nixGLCommon nixgl.nixGLMesa)
             ];
         };
       };

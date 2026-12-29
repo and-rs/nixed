@@ -50,10 +50,7 @@ let
   amadeusPkgs = import inputs.nixpkgs {
     system = linuxSystem;
     config.allowUnfree = true;
-    overlays = [
-      inputs.nixgl.overlay
-      shared
-    ];
+    overlays = [ shared ];
   };
 in
 {
