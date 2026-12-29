@@ -20,6 +20,8 @@ except ImportError:  # Allows running unit tests without boto3 installed locally
 FONT_PATH_RE = re.compile(r"^/fonts/([a-z0-9][a-z0-9._-]{0,127}\.tar\.gz)$")
 GITHUB_TOKEN_RE = re.compile(r"^(?:gho|ghp)_[A-Za-z0-9_]{16,240}$")
 GITHUB_USER_URL = "https://api.github.com/user"
+REQUIRED_GITHUB_SCOPE = "repo"
+PRESIGN_TTL_SECONDS = 60
 
 POSITIVE_CACHE_TTL = 300
 NEGATIVE_CACHE_TTL = 30
@@ -177,8 +179,6 @@ def handler(event, _context):
     bucket = os.environ["ASSETS_BUCKET"]
     allowed_user_id = int(os.environ["ALLOWED_GITHUB_USER_ID"])
     allowed_login = os.environ["ALLOWED_GITHUB_LOGIN"]
-    required_scope = os.environ.get("REQUIRED_GITHUB_SCOPE", "repo")
-    presign_ttl = int(os.environ.get("PRESIGN_TTL_SECONDS", "60"))
 
     headers = event.get("headers") or {}
     token = _extract_token(headers, allowed_login)
@@ -193,7 +193,7 @@ def handler(event, _context):
         token,
         allowed_user_id=allowed_user_id,
         allowed_login=allowed_login,
-        required_scope=required_scope,
+        required_scope=REQUIRED_GITHUB_SCOPE,
     )
     if upstream_error:
         return _response(502, "Bad Gateway")
@@ -204,6 +204,6 @@ def handler(event, _context):
     presigned = _get_s3_client().generate_presigned_url(
         s3_method,
         Params={"Bucket": bucket, "Key": f"fonts/{filename}"},
-        ExpiresIn=presign_ttl,
+        ExpiresIn=PRESIGN_TTL_SECONDS,
     )
     return _response(302, "", {"Location": presigned})

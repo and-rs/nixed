@@ -58,8 +58,6 @@ class AssetsAuthTests(unittest.TestCase):
                 "ASSETS_BUCKET": "nixed-test-assets",
                 "ALLOWED_GITHUB_USER_ID": "90160941",
                 "ALLOWED_GITHUB_LOGIN": "and-rs",
-                "REQUIRED_GITHUB_SCOPE": "repo",
-                "PRESIGN_TTL_SECONDS": "60",
             },
         )
         self.env.start()

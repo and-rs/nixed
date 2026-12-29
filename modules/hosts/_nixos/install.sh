@@ -129,5 +129,6 @@ cp -a . /mnt/etc/nixos/
 nixos-install --flake /mnt/etc/nixos#default --no-root-passwd
 nixos-enter --root /mnt -c 'passwd and-rs'
 
-echo 'Installed. Restore your SSH/age keys before enabling private fonts or Hetzner.'
-echo 'After reboot, rebuild with: sudo nixos-rebuild switch --flake /etc/nixos#default'
+echo 'Installed. Restore your SSH/age keys before enabling Hetzner or browser limits.'
+echo 'For private fonts, log in with: gh auth login (and-rs) and run: just aws netrc'
+echo 'After reboot, rebuild with: just nixos-switch'

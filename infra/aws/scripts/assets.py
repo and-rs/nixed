@@ -69,14 +69,14 @@ def manifest_base_url() -> str:
 
 def write_netrc(url: str | None, output: Path, user: str) -> None:
     target_url = (url or "").strip()
-    if not target_url and MANIFEST_PATH.is_file():
+    if not target_url:
+        if not MANIFEST_PATH.is_file():
+            raise ValueError(
+                f"manifest not found at {MANIFEST_PATH}; pass --url explicitly"
+            )
         target_url = manifest_base_url()
     if not target_url:
-        target_url = tf_outputs().get("assets_url", "").strip()
-    if not target_url:
-        raise ValueError(
-            "assets_url is not configured; pass --url or apply Terraform first"
-        )
+        raise ValueError(f"baseUrl is empty in {MANIFEST_PATH}; pass --url explicitly")
 
     host = urlparse(target_url).hostname
     if not host:
@@ -142,7 +142,7 @@ def upload_font(src: Path, name: str) -> None:
         )
         print(
             json.dumps(
-                {"name": name, "archive": archive, "hash": sri, "bucket": bucket},
+                {"name": name, "hash": sri, "bucket": bucket},
                 indent=2,
             )
         )

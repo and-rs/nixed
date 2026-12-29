@@ -11,6 +11,7 @@ let
     corepack = inputs.stable.legacyPackages.${final.stdenv.hostPlatform.system}.corepack;
     bob-nvim = final.callPackage ../packages/_bob.nix { inherit (prev) bob-nvim; };
     c3ls = final.callPackage ../packages/_c3ls.nix { };
+    phosphor-icons = final.callPackage ../packages/_phosphor_icons.nix { };
     mactahoe-gtk-theme =
       let
         release = "https://raw.githubusercontent.com/vinceliuice/MacTahoe-gtk-theme/2026-09-10/release";

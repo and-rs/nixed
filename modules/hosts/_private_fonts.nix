@@ -6,11 +6,8 @@
   ...
 }:
 let
-  isDarwin = options ? launchd;
   isLinux = options ? systemd;
   cfg = config.nixed.features.privateFonts;
-  privateFonts = import ../packages/_private_fonts.nix { inherit pkgs lib; };
-  netrcPath = "/etc/nix/nixed-netrc";
 in
 {
   options.nixed.features.privateFonts.enable = lib.mkOption {
@@ -22,29 +19,11 @@ in
   config = lib.mkIf cfg.enable (
     lib.mkMerge [
       {
-        assertions = [
-          {
-            assertion = privateFonts.configured;
-            message = "Populate modules/packages/_private_fonts_manifest.nix via 'just aws fonts-migrate' before enabling nixed.features.privateFonts.enable.";
-          }
-        ];
-
-        nix.settings.netrc-file = netrcPath;
-        fonts.packages = privateFonts.packages;
+        nix.settings.netrc-file = "/etc/nix/nixed-netrc";
+        fonts.packages = import ../packages/_private_fonts.nix { inherit pkgs lib; };
       }
       (lib.optionalAttrs isLinux {
         fonts.fontconfig.enable = true;
-        systemd.tmpfiles.rules = [
-          "f ${netrcPath} 0600 and-rs users -"
-        ];
-      })
-      (lib.optionalAttrs isDarwin {
-        system.activationScripts.postActivation.text = ''
-          if [ ! -e ${lib.escapeShellArg netrcPath} ]; then
-            install -d -m 755 "$(dirname ${lib.escapeShellArg netrcPath})"
-            install -o and-rs -m 600 /dev/null ${lib.escapeShellArg netrcPath}
-          fi
-        '';
       })
     ]
   );

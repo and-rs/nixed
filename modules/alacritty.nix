@@ -50,10 +50,10 @@
       ];
 
       mono = {
-        family = "Rec Mono Linear";
+        family = "MD IO Trial";
       };
       italic = {
-        family = "Rec Mono Casual";
+        family = "MD IO Trial";
       };
       config = {
         general.import = [ "themes/current.toml" ];

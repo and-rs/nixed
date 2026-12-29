@@ -14,6 +14,7 @@ let
       kode-mono
       (google-fonts.override { fonts = [ "Spline Sans Mono" ]; })
       maple-mono.truetype-autohint
+      phosphor-icons
     ];
 in
 {

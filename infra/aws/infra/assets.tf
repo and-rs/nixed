@@ -129,8 +129,6 @@ resource "aws_lambda_function" "assets" {
       ASSETS_BUCKET          = aws_s3_bucket.assets.bucket
       ALLOWED_GITHUB_USER_ID = var.github_user_id
       ALLOWED_GITHUB_LOGIN   = var.github_login
-      REQUIRED_GITHUB_SCOPE  = "repo"
-      PRESIGN_TTL_SECONDS    = "60"
     }
   }
 

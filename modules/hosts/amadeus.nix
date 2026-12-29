@@ -67,7 +67,7 @@ in
             commonPackages
             ++ evaluatedHome.packages
             ++ sharedFonts
-            ++ lib.optionals privateFonts.configured privateFonts.packages
+            ++ privateFonts
             ++ [
               (stablePkgs.azure-cli.override {
                 withExtensions = [
@@ -114,8 +114,6 @@ in
               pkgs.xdg-desktop-portal-gnome
               pkgs.xdg-desktop-portal-gtk
               pkgs.xdg-desktop-portal
-
-              pkgs.commit-mono
 
               pkgs.uv
               pkgs.ty
