@@ -50,10 +50,10 @@
       ];
 
       mono = {
-        family = "MD IO Trial";
+        family = "Wumpus Mono Pro";
       };
       italic = {
-        family = "MD IO Trial";
+        family = "Wumpus Mono Pro";
       };
       config = {
         general.import = [ "themes/current.toml" ];
