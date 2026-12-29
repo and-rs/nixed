@@ -40,7 +40,7 @@ let
         inherit (config.nixed)
           palette
           palettes
-          paletteScript
+          color
           theme
           fonts
           radii
@@ -111,6 +111,7 @@ let
   ];
 
   linuxModules = [
+    config.flake.modules.home.amane
     config.flake.modules.home.fonts
     config.flake.modules.home.hypr
     config.flake.modules.home.niri

@@ -3,51 +3,31 @@
   flake.modules.home.git =
     {
       pkgs,
-      lib,
       palette,
-      paletteScript,
       ...
     }:
     let
-      deltaConfig =
-        pkgs.runCommand "gitconfig_delta"
-          {
-            nativeBuildInputs = [
-              pkgs.nushell
-              pkgs.jq
-            ];
-          }
-          ''
-            set -o pipefail
-            diffs="$(nu --no-config-file ${paletteScript} diff-backgrounds \
-              ${lib.escapeShellArg palette.bg} \
-              ${lib.escapeShellArg palette.red} \
-              ${lib.escapeShellArg palette.green})"
-            red_bg="$(jq -er '.diff_red_bg' <<< "$diffs")"
-            green_bg="$(jq -er '.diff_green_bg' <<< "$diffs")"
+      deltaConfig = pkgs.writeText "gitconfig_delta" ''
+        [delta "general"]
+            minus-style                   = red strike "${palette.diff_red_bg}"
+            minus-non-emph-style          = red strike "${palette.diff_red_bg}"
+            minus-empty-line-marker-style = red strike "${palette.diff_red_bg}"
+            minus-emph-style              = red bold reverse "${palette.diff_red_bg}"
 
-            cat > "$out" <<EOF
-            [delta "general"]
-                minus-style                   = red strike "$red_bg"
-                minus-non-emph-style          = red strike "$red_bg"
-                minus-empty-line-marker-style = red strike "$red_bg"
-                minus-emph-style              = red bold reverse "$red_bg"
+            plus-style                    = green "${palette.diff_green_bg}"
+            plus-non-emph-style           = green "${palette.diff_green_bg}"
+            plus-empty-line-marker-style  = green "${palette.diff_green_bg}"
+            plus-emph-style               = green bold reverse "${palette.diff_green_bg}"
 
-                plus-style                    = green "$green_bg"
-                plus-non-emph-style           = green "$green_bg"
-                plus-empty-line-marker-style  = green "$green_bg"
-                plus-emph-style               = green bold reverse "$green_bg"
+            line-numbers-minus-style      = red bold
+            line-numbers-plus-style       = green bold
 
-                line-numbers-minus-style      = red bold
-                line-numbers-plus-style       = green bold
-
-                whitespace-error-style        = reverse
-                hunk-header-decoration-style  = blue box
-                hunk-header-style             = line-number white
-                line-numbers-zero-style       = white
-                zero-style                    = white
-            EOF
-          '';
+            whitespace-error-style        = reverse
+            hunk-header-decoration-style  = blue box
+            hunk-header-style             = line-number white
+            line-numbers-zero-style       = white
+            zero-style                    = white
+      '';
 
       gitConfig = pkgs.writeText "gitconfig" ''
         [init]

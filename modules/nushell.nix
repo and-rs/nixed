@@ -14,7 +14,6 @@
         "nushell/forgit" = "${nushell}/forgit";
         "nushell/nushelter" = "${nushell}/nushelter";
         "nushell/settings" = "${nushell}/settings";
-        "nushell/utils/palette.nu" = ./theme/palette.nu;
         "oh_my_posh/config.yaml" = ./_nushell/oh_my_posh.yaml;
       };
     };

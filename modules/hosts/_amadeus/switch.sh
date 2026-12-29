@@ -72,9 +72,18 @@ if ! [[ "$profile/share/systemd/user/amane.service" -ef "$bundle/share/systemd/u
 	exit 1
 fi
 
+amane_service_link="${XDG_CONFIG_HOME:-$HOME/.config}/systemd/user/amane.service"
+prev_amane_service=$(readlink -f "$amane_service_link" 2>/dev/null || true)
 nix run .#hjem -- standalone switch --state-dir "$hjem_state" "${hjem_args[@]}"
-if [[ -L $amane_state/release ]]; then unlink "$amane_state/release"; fi
-systemctl --user daemon-reload
-systemctl --user try-restart amane.service
+cleared_local_amane=0
+if [[ -L $amane_state/release ]]; then
+	unlink "$amane_state/release"
+	cleared_local_amane=1
+fi
+next_amane_service=$(readlink -f "$amane_service_link" 2>/dev/null || true)
+if [[ $cleared_local_amane -eq 1 || $prev_amane_service != "$next_amane_service" ]]; then
+	systemctl --user daemon-reload
+	systemctl --user try-restart amane.service
+fi
 "$profile/bin/amadeus-sync-fonts"
 "$profile/bin/amadeus-chrome-extensions"

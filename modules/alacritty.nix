@@ -6,6 +6,7 @@
       lib,
       isDarwin,
       palette,
+      fonts,
       ...
     }:
     let
@@ -50,10 +51,10 @@
       ];
 
       mono = {
-        family = "Wumpus Mono Pro";
+        family = fonts.terminal;
       };
       italic = {
-        family = "Wumpus Mono Pro";
+        family = fonts.terminal;
       };
       config = {
         general.import = [ "themes/current.toml" ];
@@ -62,36 +63,21 @@
           style.blinking = "Never";
           thickness = if isDarwin then 0.3 else 0.25;
         };
-        font =
-          if isDarwin then
-            {
-              size = 15.5;
-              offset = {
-                y = 7;
-                x = 0;
-              };
-              glyph_offset = {
-                y = 5;
-                x = 0;
-              };
-              normal.family = "Maple Mono";
-            }
-          else
-            {
-              size = 12;
-              offset = {
-                y = 5;
-                x = 1;
-              };
-              glyph_offset = {
-                y = 3;
-                x = 1;
-              };
-              normal = mono;
-              bold = mono;
-              inherit italic;
-              bold_italic = italic;
-            };
+        font = {
+          size = fonts.terminalSize;
+          offset = {
+            y = 5;
+            x = 1;
+          };
+          glyph_offset = {
+            y = 3;
+            x = 1;
+          };
+          normal = mono;
+          bold = mono;
+          inherit italic;
+          bold_italic = italic;
+        };
         window = {
           title = "Terminalino";
           dynamic_padding = true;

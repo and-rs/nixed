@@ -71,7 +71,7 @@ amane-watch:
   exec flock -n "$state/deploy.lock" \
     nix --extra-experimental-features 'nix-command flakes' run .#watchexec -- \
     --on-busy-update queue --shell=none \
-    --watch apps/amane --watch modules/amane.nix --watch modules/_amane --watch modules/theme --watch flake.lock \
+    --watch apps/amane --watch modules/amane.nix --watch modules/_amane/package.nix --watch flake.lock \
     -- just _amane-switch
 
 # --- Browser Limits ---

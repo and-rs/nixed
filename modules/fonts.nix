@@ -1,11 +1,6 @@
-{ ... }:
+{ config, ... }:
 let
-  fonts = {
-    ui = "SF Pro";
-    uiSize = 10;
-    mono = "Rec Mono Linear";
-    monoSize = 10;
-  };
+  inherit (config.nixed) fonts;
   fontPackages =
     pkgs: with pkgs; [
       inter
@@ -18,7 +13,6 @@ let
     ];
 in
 {
-  nixed.fonts = fonts;
   nixed.fontPackages = fontPackages;
 
   flake.modules.home.fonts =

@@ -5,13 +5,12 @@
       pkgs,
       lib,
       palette,
-      paletteScript,
       fonts,
       radii,
       ...
     }:
     let
-      largeRadius = toString (radii.unit * radii.multiplier * radii.large);
+      largeRadius = toString radii.large;
       stripHash = lib.removePrefix "#";
 
       awwwQuery = pkgs.writeShellScript "awww_query.sh" ''
@@ -105,104 +104,88 @@
         }
       '';
 
-      hyprlockConf =
-        pkgs.runCommand "hyprlock.conf"
-          {
-            nativeBuildInputs = [
-              pkgs.nushell
-              pkgs.jq
-            ];
-          }
-          ''
-            set -o pipefail
-            surfaces="$(nu --no-config-file ${paletteScript} surfaces \
-              ${lib.escapeShellArg palette.bg} \
-              ${lib.escapeShellArg palette.blue})"
-            surface3="$(jq -er '.surface3 | ltrimstr("#")' <<< "$surfaces")"
+      hyprlockConf = pkgs.writeText "hyprlock.conf" ''
+        $font = ${fonts.ui}
+        $font_clock = ${fonts.ui}:style=Semibold
+        $shadow_passes = 1
+        $shadow_size = 1
+        $shadow_color = rgba(000000aa)
+        $shadow_boost = 1.4
 
-            cat > "$out" <<EOF
-            \$font = ${fonts.ui}
-            \$font_clock = ${fonts.ui}:style=Semibold
-            \$shadow_passes = 1
-            \$shadow_size = 1
-            \$shadow_color = rgba(000000aa)
-            \$shadow_boost = 1.4
+        general {
+            hide_cursor = true
+        }
 
-            general {
-                hide_cursor = true
-            }
+        # Keep authentication feedback immediate and unambiguous.
+        animations {
+            enabled = false
+        }
 
-            # Keep authentication feedback immediate and unambiguous.
-            animations {
-                enabled = false
-            }
+        # Load the current wallpaper at lock time, falling back to Niri's backdrop.
+        background {
+            monitor =
+            color = rgba(${stripHash palette.surface3}ff)
+            reload_cmd = ~/.config/hypr/awww_query.sh
+            reload_time = -1
+            blur_passes = 2
+            blur_size = 8
+        }
 
-            # Load the current wallpaper at lock time, falling back to Niri's backdrop.
-            background {
-                monitor =
-                color = rgba(''${surface3}ff)
-                reload_cmd = ~/.config/hypr/awww_query.sh
-                reload_time = -1
-                blur_passes = 2
-                blur_size = 8
-            }
+        # The interactive surface lives only on the built-in display.
+        input-field {
+            monitor = $main_monitor
+            size = 280, 52
+            outline_thickness = 2
+            inner_color = rgba(${stripHash palette.bg}e6)
+            outer_color = rgba(${stripHash palette.blue}ff)
+            check_color = rgba(${stripHash palette.green}ff)
+            fail_color = rgba(${stripHash palette.red}ff)
+            font_color = rgba(${stripHash palette.fg}ff)
+            font_family = $font
+            rounding = ${largeRadius}
+            fade_on_empty = false
+            placeholder_text = Enter Password
+            check_text = Authenticating...
+            fail_text = Incorrect password
+            dots_size = 0.28
+            dots_spacing = 0.25
+            position = 0, -380
+            halign = center
+            valign = center
+        }
 
-            # The interactive surface lives only on the built-in display.
-            input-field {
-                monitor = \$main_monitor
-                size = 280, 52
-                outline_thickness = 2
-                inner_color = rgba(${stripHash palette.bg}e6)
-                outer_color = rgba(${stripHash palette.blue}ff)
-                check_color = rgba(${stripHash palette.green}ff)
-                fail_color = rgba(${stripHash palette.red}ff)
-                font_color = rgba(${stripHash palette.fg}ff)
-                font_family = \$font
-                rounding = ${largeRadius}
-                fade_on_empty = false
-                placeholder_text = Enter Password
-                check_text = Authenticating...
-                fail_text = Incorrect password
-                dots_size = 0.28
-                dots_spacing = 0.25
-                position = 0, -380
-                halign = center
-                valign = center
-            }
+        # big clock
+        label {
+            monitor = $main_monitor
+            text = $TIME
+            color = rgba(f5f5f7ff)
+            font_size = 124
+            font_family = $font_clock
+            shadow_passes = $shadow_passes
+            shadow_size = $shadow_size
+            shadow_color = $shadow_color
+            shadow_boost = $shadow_boost
+            position = 0, 280
+            halign = center
+            valign = center
+        }
 
-            # big clock
-            label {
-                monitor = \$main_monitor
-                text = \$TIME
-                color = rgba(f5f5f7ff)
-                font_size = 124
-                font_family = \$font_clock
-                shadow_passes = \$shadow_passes
-                shadow_size = \$shadow_size
-                shadow_color = \$shadow_color
-                shadow_boost = \$shadow_boost
-                position = 0, 280
-                halign = center
-                valign = center
-            }
-
-            # current date
-            label {
-                monitor = \$main_monitor
-                text = cmd[update:60000] date +"%A, %B %-d"
-                color = rgba(ebebf0ff)
-                font_size = 26
-                font_family = \$font
-                shadow_passes = \$shadow_passes
-                shadow_size = \$shadow_size
-                shadow_color = \$shadow_color
-                shadow_boost = \$shadow_boost
-                position = 0, 375
-                halign = center
-                valign = center
-            }
-            EOF
-          '';
+        # current date
+        label {
+            monitor = $main_monitor
+            text = cmd[update:60000] date +"%A, %B %-d"
+            color = rgba(ebebf0ff)
+            font_size = 26
+            font_family = $font
+            shadow_passes = $shadow_passes
+            shadow_size = $shadow_size
+            shadow_color = $shadow_color
+            shadow_boost = $shadow_boost
+            position = 0, 375
+            halign = center
+            valign = center
+        }
+      '';
     in
     {
       xdgConfig = {

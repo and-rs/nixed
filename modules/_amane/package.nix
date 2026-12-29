@@ -2,8 +2,6 @@
   pkgs,
   crane,
   source,
-  palette,
-  paletteScript,
 }:
 let
   inherit (pkgs) lib;
@@ -58,12 +56,6 @@ let
   cargoTarget = lib.toUpper (
     builtins.replaceStrings [ "-" ] [ "_" ] stdenv.hostPlatform.rust.rustcTarget
   );
-  theme = import ./theme.nix { inherit pkgs palette paletteScript; };
-  useDefaultTheme = ''
-    if [ -z "''${AMANE_THEME+x}" ] && [ ! -e "''${XDG_CONFIG_HOME:-$HOME/.config}/amane/theme.json" ]; then
-      export AMANE_THEME=${theme}
-    fi
-  '';
 in
 {
   wrap =
@@ -84,8 +76,7 @@ in
               pkgs.wireplumber
               pkgs.brightnessctl
             ]
-          } \
-          --run ${lib.escapeShellArg useDefaultTheme}${lib.optionalString useMesaIcds " --prefix VK_ADD_DRIVER_FILES : ${pkgs.mesa}/share/vulkan/icd.d"}
+          }${lib.optionalString useMesaIcds " \\\n          --prefix VK_ADD_DRIVER_FILES : ${pkgs.mesa}/share/vulkan/icd.d"}
 
         mkdir -p "$out/bin" "$out/lib/systemd/user" "$out/share/systemd/user"
         cat > "$out/bin/amane_shell_release" <<EOF

@@ -1,13 +1,43 @@
 {
-  config,
   inputs,
   self,
   ...
 }:
-let
-  inherit (config.nixed) palette paletteScript;
-in
 {
+  flake.modules.home.amane =
+    {
+      pkgs,
+      palette,
+      fonts,
+      radii,
+      ...
+    }:
+    {
+      xdgConfig."amane/theme.json" = pkgs.writeText "amane-theme.json" (
+        builtins.toJSON {
+          inherit (palette)
+            bg
+            fg
+            surface1
+            surface2
+            surface3
+            surface4
+            ;
+          accent = palette.blue;
+          success = palette.green;
+          destructive = palette.red;
+          font = fonts.ui;
+          # grain, soft_value, underwater
+          transition_effect = "soft_value";
+          transition_duration_ms = 150;
+          transition_opacity = 0.2;
+          radius = {
+            inherit (radii) small normal large;
+          };
+        }
+      );
+    };
+
   flake.nixosModules.amane =
     { pkgs, ... }:
     {
@@ -29,7 +59,7 @@ in
     lib.mkIf (system == "x86_64-linux") (
       let
         amane = import ./_amane/package.nix {
-          inherit pkgs palette paletteScript;
+          inherit pkgs;
           source = ../apps/amane;
           inherit (inputs) crane;
         };

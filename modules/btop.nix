@@ -3,9 +3,7 @@
   flake.modules.home.btop =
     {
       pkgs,
-      lib,
       palette,
-      paletteScript,
       ...
     }:
     let
@@ -103,87 +101,66 @@
         custom_gpu_name5 = ""
       '';
 
-      btopTheme =
-        pkgs.runCommand "btop-current.theme"
-          {
-            nativeBuildInputs = [
-              pkgs.nushell
-              pkgs.jq
-            ];
-          }
-          ''
-            set -o pipefail
-            surfaces="$(nu --no-config-file ${paletteScript} surfaces \
-              ${lib.escapeShellArg palette.bg} \
-              ${lib.escapeShellArg palette.blue})"
-            surface4="$(jq -er '.surface4' <<< "$surfaces")"
-            is_light="$(nu --no-config-file ${paletteScript} is-light ${lib.escapeShellArg palette.bg})"
+      followedFg = if palette.isLight then palette.bg else palette.cyan;
 
-            if [[ "$is_light" == "true" ]]; then
-              followed_fg=${lib.escapeShellArg palette.bg}
-            else
-              followed_fg=${lib.escapeShellArg palette.cyan}
-            fi
+      btopTheme = pkgs.writeText "btop-current.theme" ''
+        # Main background and text. Tmux uses colour0 as its background.
+        theme[main_bg]="${palette.bg}"
+        theme[main_fg]="${palette.fg}"
+        theme[title]="${palette.fg}"
 
-            cat > "$out" <<EOF
-            # Main background and text. Tmux uses colour0 as its background.
-            theme[main_bg]="${palette.bg}"
-            theme[main_fg]="${palette.fg}"
-            theme[title]="${palette.fg}"
+        # Selection, shortcuts, and inactive text
+        theme[hi_fg]="${palette.cyan}"
+        theme[selected_bg]="${palette.selection}"
+        theme[selected_fg]="${palette.fg}"
+        theme[inactive_fg]="${palette.surface4}"
+        theme[proc_misc]="${palette.cyan}"
 
-            # Selection, shortcuts, and inactive text
-            theme[hi_fg]="${palette.cyan}"
-            theme[selected_bg]="${palette.selection}"
-            theme[selected_fg]="${palette.fg}"
-            theme[inactive_fg]="$surface4"
-            theme[proc_misc]="${palette.cyan}"
+        # Box borders and dividers
+        theme[cpu_box]="${palette.blue}"
+        theme[mem_box]="${palette.blue}"
+        theme[net_box]="${palette.blue}"
+        theme[proc_box]="${palette.blue}"
+        theme[div_line]="${palette.surface4}"
 
-            # Box borders and dividers
-            theme[cpu_box]="${palette.blue}"
-            theme[mem_box]="${palette.blue}"
-            theme[net_box]="${palette.blue}"
-            theme[proc_box]="${palette.blue}"
-            theme[div_line]="$surface4"
+        # Temperature and CPU graphs
+        theme[temp_start]="${palette.green}"
+        theme[temp_mid]="${palette.yellow}"
+        theme[temp_end]="${palette.red}"
+        theme[cpu_start]="${palette.green}"
+        theme[cpu_mid]="${palette.yellow}"
+        theme[cpu_end]="${palette.red}"
 
-            # Temperature and CPU graphs
-            theme[temp_start]="${palette.green}"
-            theme[temp_mid]="${palette.yellow}"
-            theme[temp_end]="${palette.red}"
-            theme[cpu_start]="${palette.green}"
-            theme[cpu_mid]="${palette.yellow}"
-            theme[cpu_end]="${palette.red}"
+        # Memory and disk meters
+        theme[free_start]="${palette.green}"
+        theme[free_mid]="${palette.cyan}"
+        theme[free_end]="${palette.blue}"
+        theme[cached_start]="${palette.blue}"
+        theme[cached_mid]="${palette.cyan}"
+        theme[cached_end]="${palette.magenta}"
+        theme[available_start]="${palette.cyan}"
+        theme[available_mid]="${palette.blue}"
+        theme[available_end]="${palette.magenta}"
+        theme[used_start]="${palette.yellow}"
+        theme[used_mid]="${palette.red}"
+        theme[used_end]="${palette.red}"
 
-            # Memory and disk meters
-            theme[free_start]="${palette.green}"
-            theme[free_mid]="${palette.cyan}"
-            theme[free_end]="${palette.blue}"
-            theme[cached_start]="${palette.blue}"
-            theme[cached_mid]="${palette.cyan}"
-            theme[cached_end]="${palette.magenta}"
-            theme[available_start]="${palette.cyan}"
-            theme[available_mid]="${palette.blue}"
-            theme[available_end]="${palette.magenta}"
-            theme[used_start]="${palette.yellow}"
-            theme[used_mid]="${palette.red}"
-            theme[used_end]="${palette.red}"
+        # Network graphs
+        theme[download_start]="${palette.cyan}"
+        theme[download_mid]="${palette.blue}"
+        theme[download_end]="${palette.magenta}"
+        theme[upload_start]="${palette.green}"
+        theme[upload_mid]="${palette.yellow}"
+        theme[upload_end]="${palette.red}"
 
-            # Network graphs
-            theme[download_start]="${palette.cyan}"
-            theme[download_mid]="${palette.blue}"
-            theme[download_end]="${palette.magenta}"
-            theme[upload_start]="${palette.green}"
-            theme[upload_mid]="${palette.yellow}"
-            theme[upload_end]="${palette.red}"
-
-            # Process following and paused-list states
-            theme[proc_pause_bg]="${palette.yellow}"
-            theme[proc_follow_bg]="${palette.blue}"
-            theme[proc_banner_bg]="${palette.magenta}"
-            theme[proc_banner_fg]="${palette.bg}"
-            theme[followed_bg]="$surface4"
-            theme[followed_fg]="$followed_fg"
-            EOF
-          '';
+        # Process following and paused-list states
+        theme[proc_pause_bg]="${palette.yellow}"
+        theme[proc_follow_bg]="${palette.blue}"
+        theme[proc_banner_bg]="${palette.magenta}"
+        theme[proc_banner_fg]="${palette.bg}"
+        theme[followed_bg]="${palette.surface4}"
+        theme[followed_fg]="${followedFg}"
+      '';
     in
     {
       xdgConfig = {
