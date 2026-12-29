@@ -64,6 +64,13 @@ in
     {
       packages = lib.optionalAttrs (system == linuxSystem) {
         hjem = inputs.hjem.packages.${system}.hjem;
+        amadeus-switch-tools = pkgs.symlinkJoin {
+          name = "amadeus-switch-tools";
+          paths = [
+            pkgs.rom
+            pkgs.dix
+          ];
+        };
         amadeus = pkgs.symlinkJoin {
           name = "user-tools";
 
