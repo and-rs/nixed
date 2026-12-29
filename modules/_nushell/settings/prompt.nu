@@ -11,6 +11,8 @@ def --env stop-git-watch [] {
 # Insert one visual gap after commands, except commands that clear the screen.
 $env.PROMPT_GAP = (($env.PROMPT_GAP? | default false | into string) == "true")
 
+$env._GIT_WATCH_EXECUTED = false
+
 hide-env --ignore-errors GIT_WATCH_JOB
 
 $env.config.hooks.pre_execution = [
@@ -35,7 +37,7 @@ $env.config.hooks.pre_prompt = [
 			$env.PROMPT_GAP = false
 		}
 
-		let executed = $env._GIT_WATCH_EXECUTED? | default false
+		let executed = ($env._GIT_WATCH_EXECUTED? | default false | into string) == "true"
 
 		$env._GIT_WATCH_EXECUTED = false
 

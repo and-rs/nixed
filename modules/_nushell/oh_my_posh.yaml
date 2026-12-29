@@ -47,25 +47,22 @@ blocks:
     segments:
       - type: text
         foreground: "darkGray"
-        template: " "
-      - type: text
-        foreground: "darkGray"
-        template: '{{ if eq .Env.POSH_DIRENV "loading" }}<yellow>direnv…</> {{ else if eq .Env.POSH_DIRENV "ready" }}direnv {{ end }}'
+        template: '{{ if eq .Env.POSH_DIRENV "loading" }} <yellow>direnv…</>{{ else if eq .Env.POSH_DIRENV "ready" }} direnv{{ end }}'
       - type: python
         foreground: "darkGray"
-        template: "{{ if .Venv }}venv {{ .Venv }} {{ end }}"
+        template: "{{ if .Venv }} venv {{ .Venv }}{{ end }}"
         options:
           display_mode: environment
           fetch_virtual_env: true
           fetch_version: false
       - type: text
         foreground: "darkGray"
-        template: '{{ if .Segments.Contains "Git" }}{{ $origin := lower (default "" (index .Segments.Git.Remotes "origin")) }}{{ if contains "dev.azure.com" $origin }}[<magenta>az</>] {{ else if contains "github.com" $origin }}[<magenta>gh</>] {{ else if contains "gitlab.com" $origin }}[<magenta>gl</>] {{ else if contains "bitbucket" $origin }}[<magenta>bb</>] {{ end }}{{ end }}'
+        template: '{{ if .Segments.Contains "Git" }}{{ $origin := lower (default "" (index .Segments.Git.Remotes "origin")) }}{{ if contains "dev.azure.com" $origin }} az{{ else if contains "github.com" $origin }} gh{{ else if contains "gitlab.com" $origin }} gl{{ else if contains "bitbucket" $origin }} bb{{ end }}{{ end }}'
       - type: status
         foreground: "cyan"
         foreground_templates:
           - "{{ if .Error }}red{{ end }}"
-        template: "{{ if .Error }} {{ .Code }} {{ end }}<b>λ</b>"
+        template: " {{ if .Error }}{{ .Code }} {{ end }}<b>λ</b>"
         options:
           always_enabled: true
 final_space: true
