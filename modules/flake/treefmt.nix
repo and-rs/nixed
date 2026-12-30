@@ -3,8 +3,23 @@
   imports = [ inputs.treefmt-nix.flakeModule ];
 
   perSystem =
-    { pkgs, lib, ... }:
     {
+      config,
+      pkgs,
+      lib,
+      ...
+    }:
+    {
+      # Keep the flake inputs required to evaluate `nix fmt` alive across GC.
+      formatter = pkgs.writeShellScriptBin "treefmt" ''
+        # Flake inputs kept for `nix fmt` evaluation:
+        # ${inputs.flake-parts}
+        # ${inputs.import-tree}
+        # ${inputs.nixpkgs}
+        # ${inputs.treefmt-nix}
+        exec ${lib.getExe config.treefmt.build.wrapper} "$@"
+      '';
+
       treefmt = {
         projectRootFile = "flake.nix";
         # Rust formatting uses the active rustup toolchain outside the Nix sandbox.
@@ -82,7 +97,7 @@
             options = [
               "scan"
               "--rule"
-              "${../../tools/shell_style/rules.yml}"
+              "${../../rules.yml}"
               "--"
             ];
             includes = [

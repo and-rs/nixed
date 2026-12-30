@@ -36,6 +36,20 @@ let
   hostIntegratedGoogleChrome = import ./_amadeus/google-chrome.nix { inherit pkgs; };
   amadeusSyncFonts = config.nixed.mkAmadeusFontSync pkgs;
   amadeusInstallSession = import ./_amadeus/niri-session.nix { inherit pkgs; };
+
+  # Keep flake inputs needed by `amadeus-switch` alive across GC (skip NixOS-only obs-rev).
+  amadeusInputs = pkgs.writeTextDir "share/nixed/amadeus_inputs" (
+    pkgs.lib.concatLines (
+      map toString (
+        builtins.attrValues (
+          builtins.removeAttrs inputs [
+            "self"
+            "obs-rev"
+          ]
+        )
+      )
+    )
+  );
   sharedFonts = config.nixed.fontPackages pkgs;
   privateFonts = import ../packages/_private_fonts.nix {
     inherit pkgs;
@@ -80,7 +94,9 @@ in
             ++ sharedFonts
             ++ privateFonts
             ++ [
-              config.treefmt.build.wrapper
+              amadeusInputs
+              config.formatter
+              config.packages.amadeus-switch-tools
               (stablePkgs.azure-cli.override {
                 withExtensions = [
                   stablePkgs.azure-cli-extensions.azure-devops
@@ -90,7 +106,6 @@ in
               })
               (pkgs.rofi.override { plugins = [ pkgs.rofi-calc ]; })
 
-              pkgs.jujutsu
               pkgs.podman
               pkgs.terraform
 

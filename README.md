@@ -4,21 +4,6 @@
 
 Dendritic Nix flake (`flake-parts` + `import-tree`) for **NixOS** and **nix-darwin**, with a Hjem-first home layer and a single shared palette.
 
-<p align="center">
-  <img height="34" src="https://img.shields.io/badge/NixOS-unstable-7aa2f7?style=for-the-badge&logo=nixos&logoColor=c0caf5&labelColor=1a1b26" alt="NixOS" />
-  <img height="34" src="https://img.shields.io/badge/nix--darwin-M1-bb9af7?style=for-the-badge&logo=apple&logoColor=c0caf5&labelColor=1a1b26" alt="nix-darwin" />
-  <img height="34" src="https://img.shields.io/badge/Home-Hjem-7dcfff?style=for-the-badge&logo=nixos&logoColor=c0caf5&labelColor=1a1b26" alt="Hjem" />
-</p>
-
-<p align="center">
-  <img height="34" src="https://img.shields.io/badge/WM-Niri-9ece6a?style=for-the-badge&labelColor=1a1b26" alt="Niri" />
-  <img height="34" src="https://img.shields.io/badge/Shell-Amane-7aa2f7?style=for-the-badge&labelColor=1a1b26" alt="Amane" />
-  <img height="34" src="https://img.shields.io/badge/Terminal-Alacritty-e0af68?style=for-the-badge&logo=alacritty&logoColor=c0caf5&labelColor=1a1b26" alt="Alacritty" />
-  <img height="34" src="https://img.shields.io/badge/Mux-Dainemo-bb9af7?style=for-the-badge&labelColor=1a1b26" alt="Dainemo" />
-  <img height="34" src="https://img.shields.io/badge/CLI-Nushell-7dcfff?style=for-the-badge&logo=nushell&logoColor=c0caf5&labelColor=1a1b26" alt="Nushell" />
-  <img height="34" src="https://img.shields.io/badge/Theme-Tokyo%20Night-7aa2f7?style=for-the-badge&labelColor=1a1b26" alt="Tokyo Night" />
-</p>
-
 <img src="assets/showcase.png" alt="Niri desktop running Amane, Alacritty, and Dainemo" width="100%" />
 
 </div>
