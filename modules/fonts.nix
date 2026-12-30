@@ -42,6 +42,17 @@ in
             </edit>
           </match>
           <match target="pattern">
+            <test name="prgname">
+              <string>alacritty</string>
+            </test>
+            <test qual="first" name="family">
+              <string>OCR-X Terminal</string>
+            </test>
+            <edit name="family" mode="append" binding="strong">
+              <string>Monaspace Krypton Frozen</string>
+            </edit>
+          </match>
+          <match target="pattern">
             <test name="family">
               <string>sans-serif</string>
             </test>

@@ -56,6 +56,9 @@
       italic = {
         family = fonts.terminal;
       };
+      boldStyle = lib.optionalAttrs (fonts ? terminalBoldStyle) {
+        style = fonts.terminalBoldStyle;
+      };
       config = {
         general.import = [ "themes/current.toml" ];
         terminal.shell = if isDarwin then "/run/current-system/sw/bin/nu" else "nu";
@@ -74,9 +77,9 @@
             x = 1;
           };
           normal = mono;
-          bold = mono;
+          bold = mono // boldStyle;
           inherit italic;
-          bold_italic = italic;
+          bold_italic = italic // boldStyle;
         };
         window = {
           title = "Terminalino";
