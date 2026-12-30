@@ -12,28 +12,37 @@ import { runningAgents } from "./agent_count";
 import { branchMarqueeCycleLength, branchMarqueeFrame } from "./branch_marquee";
 import { compactPath } from "./text_width";
 
-const spinnerWidth = 2;
+const locationGlyph = "π";
+const contextGlyph = "Δ";
+const idleGlyph = "Ω";
+
+const sparkFrames = [
+  "⠀⠈⠀⠀",
+  "⠀⠐⠀⠀",
+  "⠀⠰⠆⠀",
+  "⠀⡣⢪⠀",
+  "⡡⠑⢄⢊",
+  "⠠⠑⢄⠂",
+  "⠀⠑⢄⠀",
+  "⠀⠐⠄⠀",
+  "⠀⠀⠄⠀",
+] as const;
+const spinnerWidth = stringWidth(sparkFrames[0]);
+const spinnerInterval = 90;
 const titleWidthReserve = 24;
 const pathWidthLimit = 24;
 const branchWidthLimit = 12;
 const branchScrollInterval = 200;
 const locationMinWidth = 70;
 
-function randomSpinnerFrame() {
-  // Sample the Unicode box-drawing block (U+2500–U+257F).
-  return Array.from({ length: spinnerWidth }, () =>
-    String.fromCharCode(0x2500 + Math.floor(Math.random() * 128)),
-  ).join("");
-}
-
 function TurnSpinner() {
-  const [frame, setFrame] = createSignal(randomSpinnerFrame());
+  const [frame, setFrame] = createSignal(0);
   const timer = setInterval(() => {
-    setFrame(randomSpinnerFrame());
-  }, 50);
+    setFrame((current) => (current + 1) % sparkFrames.length);
+  }, spinnerInterval);
   onCleanup(() => clearInterval(timer));
 
-  return <>{frame()}</>;
+  return <>{sparkFrames[frame()]}</>;
 }
 
 function formatTokens(tokens: number): string {
@@ -67,8 +76,8 @@ function BranchTicker(props: { branch: string; maxWidth: number }) {
   return <>{frame()}</>;
 }
 
-const noBranchLabelWidth = stringWidth(" Ρ ·  (no branch) ");
-const branchLabelWidth = stringWidth(" Ρ ·  () ");
+const noBranchLabelWidth = stringWidth(` ${locationGlyph} ·  (no branch) `);
+const branchLabelWidth = stringWidth(` ${locationGlyph} ·  () `);
 
 function FooterLocation(props: {
   path: string;
@@ -88,7 +97,7 @@ function FooterLocation(props: {
       <text bg={props.bg} fg={props.fg} wrapMode="none">
         <Show
           when={props.branch}
-          fallback={` Ρ · ${noBranchPath()} (no branch) `}
+          fallback={` ${locationGlyph} · ${noBranchPath()} (no branch) `}
         >
           {(branch: () => string) => {
             const availableWidth = () => props.width - branchLabelWidth;
@@ -108,7 +117,7 @@ function FooterLocation(props: {
 
             return (
               <>
-                {` Ρ · ${path()} (`}
+                {` ${locationGlyph} · ${path()} (`}
                 <BranchTicker branch={branch()} maxWidth={branchWidth()} />
                 {`) `}
               </>
@@ -192,7 +201,7 @@ export default Plugin.define({
             if (!contextWindow || contextWindow <= 0) return;
 
             const percentage = Math.round((tokens / contextWindow) * 100);
-            return ` Σ · ${formatTokens(tokens)} / ${formatTokens(contextWindow)} (${percentage}%) `;
+            return ` ${contextGlyph} · ${formatTokens(tokens)} / ${formatTokens(contextWindow)} (${percentage}%) `;
           }
         });
 
@@ -205,7 +214,7 @@ export default Plugin.define({
         };
         const statusWidth = () => {
           if (isRunning()) return spinnerWidth + 2;
-          return stringWidth(" β ");
+          return stringWidth(` ${idleGlyph} `);
         };
         const agentsLabel = createMemo(() => {
           const count = runningAgents(context.data.session, props.sessionID);
@@ -268,7 +277,7 @@ export default Plugin.define({
                 flexShrink={0}
               >
                 {" "}
-                <Show when={isRunning()} fallback="β">
+                <Show when={isRunning()} fallback={idleGlyph}>
                   <TurnSpinner />
                 </Show>{" "}
               </text>

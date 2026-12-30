@@ -222,11 +222,6 @@ main() {
 
 	printf '\nActivating Amadeus\n'
 	update_profile "${installed}" "${bundle}"
-	local service=share/systemd/user/amane.service
-	if ! [[ "${PROFILE}/${service}" -ef "${bundle}/${service}" ]]; then
-		echo 'Amadeus profile did not expose the expected user service.' >&2
-		return 1
-	fi
 	activate_home "${manifest}"
 }
 

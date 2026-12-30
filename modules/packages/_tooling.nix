@@ -34,6 +34,7 @@ with pkgs;
   tinymist
   typstyle
   typst
+  fontconfig
 
   qsv
   miller

@@ -65,7 +65,7 @@ in
       {
         nativeBuildInputs = [ pkgs.makeWrapper ];
         meta = {
-          mainProgram = "amane_shell_release";
+          mainProgram = "amane_shell";
           platforms = lib.platforms.linux;
         };
       }
@@ -80,8 +80,8 @@ in
             ]
           }${lib.optionalString useMesaIcds " \\\n          --prefix VK_ADD_DRIVER_FILES : ${pkgs.mesa}/share/vulkan/icd.d"}
 
-        mkdir -p "$out/bin" "$out/lib/systemd/user" "$out/share/systemd/user"
-        cat > "$out/bin/amane_shell_release" <<EOF
+        mkdir -p "$out/bin" "$out/lib/systemd/user"
+        cat > "$out/bin/amane_shell" <<EOF
         #!${pkgs.runtimeShell}
         local_build="\$HOME/.local/state/nixed/amane/release/libexec/amane_shell"
         if [ -x "\$local_build" ]; then
@@ -89,18 +89,8 @@ in
         fi
         exec "$out/libexec/amane_shell" "\$@"
         EOF
-        cat > "$out/bin/amane_shell" <<EOF
-        #!${pkgs.runtimeShell}
-        set -e
-        if [ "\$#" -eq 0 ]; then
-          systemctl --user import-environment WAYLAND_DISPLAY NIRI_SOCKET
-          exec systemctl --user start amane.service
-        fi
-        exec "$out/bin/amane_shell_release" "\$@"
-        EOF
-        chmod +x "$out/bin/amane_shell" "$out/bin/amane_shell_release"
+        chmod +x "$out/bin/amane_shell"
         substitute ${source}/amane.service "$out/lib/systemd/user/amane.service" --subst-var-by out "$out"
-        ln -s "$out/lib/systemd/user/amane.service" "$out/share/systemd/user/amane.service"
       '';
 
   devShell = craneLib.devShell {

@@ -19,7 +19,11 @@ let
       config.flake.modules.home.gitWork
       config.flake.modules.home.xremap
       {
-        xdgConfig."systemd/user/amane.service" = "${amane}/lib/systemd/user/amane.service";
+        xdgConfig = {
+          "systemd/user/amane.service" = "${amane}/lib/systemd/user/amane.service";
+          "systemd/user/graphical-session.target.wants/amane.service" =
+            "${amane}/lib/systemd/user/amane.service";
+        };
       }
     ];
 

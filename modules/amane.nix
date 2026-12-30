@@ -48,6 +48,10 @@
         })
       ];
       systemd.packages = [ pkgs.amane ];
+      systemd.user.services.amane = {
+        overrideStrategy = "asDropin";
+        wantedBy = [ "graphical-session.target" ];
+      };
     };
 
   perSystem =

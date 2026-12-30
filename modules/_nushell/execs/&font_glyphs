@@ -1,127 +1,148 @@
 #!/usr/bin/env -S nu -n
 
+# Check Greek letters and symbols in an installed font face.
 def main [
-  font?: string
-  --uppercase (-u)
-  --lowercase (-l)
-  --both (-b)
+	font?: string # Exact family name from `typst fonts`; omit to open the picker.
+	--uppercase (-u)
+	--lowercase (-l)
+	--both (-b)
 ] {
-  let uppercase_letters = [
-    {char: "✱" hex: "2731"}
-    {char: "▣" hex: "25A3"}
-    {char: "Α" hex: "0391"}
-    {char: "Β" hex: "0392"}
-    {char: "Γ" hex: "0393"}
-    {char: "Δ" hex: "0394"}
-    {char: "Ε" hex: "0395"}
-    {char: "Ζ" hex: "0396"}
-    {char: "Η" hex: "0397"}
-    {char: "Θ" hex: "0398"}
-    {char: "Ι" hex: "0399"}
-    {char: "Κ" hex: "039A"}
-    {char: "Λ" hex: "039B"}
-    {char: "Μ" hex: "039C"}
-    {char: "Ν" hex: "039D"}
-    {char: "Ξ" hex: "039E"}
-    {char: "Ο" hex: "039F"}
-    {char: "Π" hex: "03A0"}
-    {char: "Ρ" hex: "03A1"}
-    {char: "Σ" hex: "03A3"}
-    {char: "Τ" hex: "03A4"}
-    {char: "Υ" hex: "03A5"}
-    {char: "Φ" hex: "03A6"}
-    {char: "Χ" hex: "03A7"}
-    {char: "Ψ" hex: "03A8"}
-    {char: "Ω" hex: "03A9"}
-  ]
-  let lowercase_letters = [
-    {char: "α" hex: "03B1"}
-    {char: "β" hex: "03B2"}
-    {char: "γ" hex: "03B3"}
-    {char: "δ" hex: "03B4"}
-    {char: "ε" hex: "03B5"}
-    {char: "ζ" hex: "03B6"}
-    {char: "η" hex: "03B7"}
-    {char: "θ" hex: "03B8"}
-    {char: "ι" hex: "03B9"}
-    {char: "κ" hex: "03BA"}
-    {char: "λ" hex: "03BB"}
-    {char: "μ" hex: "03BC"}
-    {char: "ν" hex: "03BD"}
-    {char: "ξ" hex: "03BE"}
-    {char: "ο" hex: "03BF"}
-    {char: "π" hex: "03C0"}
-    {char: "ρ" hex: "03C1"}
-    {char: "τ" hex: "03C4"}
-    {char: "σ" hex: "03C3"}
-    {char: "φ" hex: "03C6"}
-    {char: "υ" hex: "03C5"}
-    {char: "ψ" hex: "03C8"}
-    {char: "χ" hex: "03C7"}
-    {char: "ω" hex: "03C9"}
-    {char: "ς" hex: "03C2"}
-  ]
+	let catalog = typst fonts --variants | complete
 
-  let selected = if $both or (not $uppercase and not $lowercase) {
-    $uppercase_letters ++ $lowercase_letters
-  } else {
-    let upper = if $uppercase { $uppercase_letters } else { [] }
-    let lower = if $lowercase { $lowercase_letters } else { [] }
-    $upper ++ $lower
-  }
+	if $catalog.exit_code != 0 {
+		error make {msg: $"Could not list Typst fonts: ($catalog.stderr | str trim)"}
+	}
 
-  if (which fzf | is-empty) {
-    error make {msg: "fzf not found; font selection requires fzf"}
-  }
-  let selected_font = (
-    fc-list --format '%{family}\n'
-    | lines
-    | uniq
-    | to text
-    | fzf --tmux --prompt="Font > "
-  )
-  if ($selected_font | is-empty) {
-    print "Font selection cancelled."
-    return
-  }
-  let font_path = fc-match --format '%{file}\n' $selected_font | str trim
+	let catalog_lines = $catalog.stdout | lines
 
-  let ranges = (
-    fc-query --format '%{charset}\n' $font_path
-    | lines
-    | each {|line| $line | split row ' ' }
-    | flatten
-    | where {|item| $item != '' }
-    | each {|item|
-      let parts = ($item | split row '-')
-      let start = ($parts | first | into int --radix 16)
-      let end = if ($parts | length) > 1 {
-        ($parts | last | into int --radix 16)
-      } else {
-        $start
-      }
-      {start: $start end: $end}
-    }
-  )
+	let families = $catalog_lines | where {|line| $line !~ '^\s' and $line != '' }
 
-  let results = (
-    $selected | each {|letter|
-      let code = ($letter.hex | into int --radix 16)
-      let present = ($ranges | any {|range| $code >= $range.start and $code <= $range.end })
-      {letter: $letter present: $present}
-    }
-  )
-  for result in $results {
-    let status = if $result.present { 'present' } else { '-' }
-    print $"($result.letter.char) U+($result.letter.hex): ($status)"
-  }
-  print $"Font: ($font_path)"
+	let family = if $font != null {
+		$font
+	} else {
+		let picked = (
+			$families
+			| to text
+			| fzf --tmux --prompt="Font > "
+			| complete
+		)
 
-  let missing = ($results | where {|result| not $result.present } | each {|result| $result.letter })
-  let missing_chars = ($missing | each {|letter| $letter.char } | str join '')
-  let missing_codes = ($missing | each {|letter| $"U+($letter.hex)" } | str join ',')
-  let missing_chars = if $missing_chars == '' { '(none)' } else { $missing_chars }
-  let missing_codes = if $missing_codes == '' { '(none)' } else { $missing_codes }
-  print $"Missing characters: ($missing_chars)"
-  print $"Missing codepoints: ($missing_codes)"
+		if $picked.exit_code in [1 130] { return }
+
+		if $picked.exit_code != 0 {
+			error make {msg: $"Font picker failed: ($picked.stderr | str trim)"}
+		}
+
+		$picked.stdout | str trim
+	}
+
+	if $family not-in $families {
+		error make {msg: $"Unknown Typst font family: ($family)"}
+	}
+
+	let paths = (
+		$catalog_lines
+		| skip until {|line| $line == $family }
+		| skip 1
+		| take while {|line| $line starts-with '  ' }
+		| parse -r '^  [├└] (?<path>.+)$'
+		| get path
+		| where {|path| $path != '(Embedded)' }
+		| str replace -r ' \(Variable\)$' ''
+		| uniq
+	)
+
+	if ($paths | is-empty) {
+		error make {msg: $"($family) has no inspectable font file in Typst's catalog"}
+	}
+
+	let faces = ($paths | each {|path|
+		let query = (
+			fc-query --format '%{index}\t%{family}\t%{style}\t%{variable}\t%{slant}\t%{weight}\t%{width}\t%{charset}\n' -- $path
+			| complete
+		)
+		if $query.exit_code != 0 {
+			error make {msg: $"Could not inspect ($path): ($query.stderr | str trim)"}
+		}
+		# Keep base faces; higher index bits encode named variable instances.
+		let base_faces = (
+			$query.stdout
+			| lines
+			| split column (char tab) index family style variable slant weight width charset
+			| update index {|face| $face.index | into int }
+			| where {|face| $face.variable != 'True' and $face.index < 65536 }
+		)
+		$base_faces
+		| where {|face|
+			# Typst already identifies single-face files, even if the tools name them differently.
+			($base_faces | length) == 1 or $family in ($face.family | split row ',')
+		}
+		| each {|face|
+			$face | merge {
+				path: $path
+				slant: ($face.slant | into int)
+				weight_distance: (($face.weight | into float) - 80 | math abs)
+				width_distance: (($face.width | into float) - 100 | math abs)
+			}
+		}
+	} | flatten)
+
+	# Fontconfig's regular weight is 80 and normal width is 100.
+	let face = (
+		$faces
+		| sort-by slant weight_distance width_distance
+		| get 0?
+	)
+
+	if $face == null {
+		error make {msg: $"No face for ($family) found in Typst's listed files"}
+	}
+
+	let uppercase_codes = '
+		2731 25A3 0391 0392 0393 0394 0395 0396 0397
+		0398 0399 039A 039B 039C 039D 039E 039F 03A0
+		03A1 03A3 03A4 03A5 03A6 03A7 03A8 03A9
+	' | split words
+
+	let lowercase_codes = '
+		03B1 03B2 03B3 03B4 03B5 03B6 03B7 03B8 03B9
+		03BA 03BB 03BC 03BD 03BE 03BF 03C0 03C1 03C4
+		03C3 03C6 03C5 03C8 03C7 03C9 03C2
+	' | split words
+
+	let selected = if $both or $uppercase == $lowercase {
+		$uppercase_codes ++ $lowercase_codes
+	} else if $uppercase {
+		$uppercase_codes
+	} else {
+		$lowercase_codes
+	}
+
+	let ranges = (
+		$face.charset | split row ' ' | compact --empty | each {|range|
+			let bounds = $range | split row '-'
+			{start: ($bounds | first | into int --radix 16), end: ($bounds | last | into int --radix 16)}
+		}
+	)
+
+	let missing = ($selected | each {|hex|
+		let glyph = (char --unicode $hex)
+		let code = $hex | into int --radix 16
+		let present = $ranges | any {|range| $code >= $range.start and $code <= $range.end }
+		let status = if $present { 'present' } else { '-' }
+		print $"($glyph) U+($hex): ($status)"
+		if not $present { {glyph: $glyph, codepoint: $"U+($hex)"} }
+	})
+
+	print $"Font: ($family), ($face.style) [($face.path), face ($face.index)]"
+
+	if ($missing | is-empty) {
+		print 'Missing characters: (none)'
+
+		print 'Missing codepoints: (none)'
+	} else {
+		print $"Missing characters: ($missing | get glyph | str join)"
+
+		print $"Missing codepoints: ($missing | get codepoint | str join ',')"
+	}
 }
