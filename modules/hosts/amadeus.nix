@@ -80,6 +80,7 @@ in
             ++ sharedFonts
             ++ privateFonts
             ++ [
+              config.treefmt.build.wrapper
               (stablePkgs.azure-cli.override {
                 withExtensions = [
                   stablePkgs.azure-cli-extensions.azure-devops

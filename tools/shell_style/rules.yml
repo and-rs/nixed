@@ -1,0 +1,187 @@
+id: no-dynamic-shell
+language: Bash
+severity: error
+message: Do not use eval or define aliases in scripts.
+rule:
+  any:
+    - kind: command_name
+      regex: ^(?:eval|alias|unalias|'(?:eval|alias|unalias)'|"(?:eval|alias|unalias)")$
+    - kind: command
+      regex: ^(?:builtin|command)[ \t]+(?:--[ \t]+)?(?:eval|alias|unalias|'(?:eval|alias|unalias)'|"(?:eval|alias|unalias)")(?:\s|$)
+---
+id: modern-substitution
+language: Bash
+severity: error
+message: Use $(...) for commands and $((...)) for arithmetic.
+rule:
+  any:
+    - kind: command_substitution
+      regex: '^`'
+    - kind: arithmetic_expansion
+      regex: '^\$\['
+---
+id: shell-builtins
+language: Bash
+severity: error
+message: Use shell arithmetic instead of let or expr, and [[ ... ]] instead of test.
+rule:
+  kind: command_name
+  regex: ^(?:let|(?:[^\s]+/)?(?:expr|test|\[))$
+---
+id: function-syntax
+language: Bash
+severity: error
+message: Declare functions as lower_snake_case() { ... }.
+rule:
+  kind: function_definition
+  not:
+    regex: '^[a-z_][a-z0-9_]*(?:::[a-z_][a-z0-9_]*)*\(\) \{'
+---
+id: explicit-equality
+language: Bash
+severity: error
+message: Use == for string equality in [[ ... ]].
+rule:
+  kind: binary_expression
+  inside:
+    kind: test_command
+    stopBy: end
+  has:
+    regex: '^=$'
+    field: operator
+---
+id: explicit-for-list
+language: Bash
+severity: error
+message: Write the loop list explicitly, using in "$@" for positional arguments.
+rule:
+  kind: for_statement
+  not:
+    has:
+      regex: '^in$'
+---
+id: explicit-glob-path
+language: Bash
+severity: error
+message: Prefix bare filename globs with ./ or a directory.
+rule:
+  kind: word
+  regex: '^[^/\\=]*(?:[*?]|\[[^]]+\])[^/\\=]*$'
+  any:
+    - inside:
+        kind: command
+        field: argument
+    - inside:
+        kind: for_statement
+        field: value
+---
+id: case-terminator
+language: Bash
+severity: error
+message: Use pattern) and ;; in case alternatives; avoid implicit fallthrough.
+rule:
+  kind: case_item
+  any:
+    - regex: '^\('
+    - regex: ';;?&$'
+---
+id: no-pipe-while
+language: Bash
+severity: error
+message: Prefer process substitution or readarray. Document exceptions that need pipefail.
+rule:
+  kind: pipeline
+  has:
+    kind: while_statement
+---
+id: declaration-case
+language: Bash
+severity: error
+message: Use lower_snake_case for local variables and UPPER_SNAKE_CASE for exports and constants.
+rule:
+  kind: variable_name
+  inside:
+    kind: variable_assignment
+    field: name
+    inside:
+      kind: declaration_command
+  any:
+    - not:
+        regex: '^[a-z_][a-z0-9_]*$'
+      inside:
+        kind: declaration_command
+        regex: '^local\s'
+        stopBy: end
+    - not:
+        regex: '^[A-Z_][A-Z0-9_]*$'
+      inside:
+        kind: declaration_command
+        regex: '^(?:export|readonly)\s'
+        stopBy: end
+---
+id: todo-owner
+language: Bash
+severity: error
+message: 'Use TODO(owner): followed by the task.'
+rule:
+  kind: comment
+  regex: '^#\s*TODO\b'
+  not:
+    regex: '^#\s*TODO\([^()\s]+\):\s+\S'
+---
+id: script-header
+language: Bash
+severity: error
+message: Use a Bash shebang without options, followed by a file description.
+rule:
+  kind: program
+  regex: '^#!'
+  not:
+    regex: '^#!(?:/bin/bash|/usr/bin/env bash)\n(?:#[ \t]*\n)*#[ \t]+[^\s#]'
+---
+id: script-main
+language: Bash
+severity: error
+message: End executable scripts with functions by calling main "$@".
+rule:
+  kind: program
+  regex: '^#!'
+  has:
+    kind: function_definition
+  not:
+    all:
+      - has:
+          kind: function_definition
+          has:
+            regex: '^main$'
+            field: name
+          not:
+            precedes:
+              kind: function_definition
+              stopBy: end
+      - regex: '(?m)^main "\$@"[ \t]*(?:\n[ \t]*(?:#[^\n]*)?)*\z'
+---
+id: grouped-functions
+language: Bash
+severity: error
+message: Keep top-level function definitions together.
+rule:
+  inside:
+    kind: program
+  any:
+    - kind: command
+    - kind: redirected_statement
+    - kind: declaration_command
+    - kind: variable_assignment
+    - kind: pipeline
+    - kind: list
+    - kind: if_statement
+    - kind: for_statement
+    - kind: while_statement
+    - kind: case_statement
+  follows:
+    kind: function_definition
+    stopBy: end
+  precedes:
+    kind: function_definition
+    stopBy: end

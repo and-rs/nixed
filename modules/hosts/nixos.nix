@@ -20,7 +20,7 @@ in
   flake.nixosConfigurations.default = inputs.nixpkgs.lib.nixosSystem {
     system = linuxSystem;
     specialArgs = {
-      inherit inputs linuxSystem;
+      inherit inputs linuxSystem self;
       inherit (config.nixed) fonts fontPackages;
     };
     modules = [

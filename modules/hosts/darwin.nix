@@ -1,4 +1,9 @@
-{ config, inputs, ... }:
+{
+  config,
+  inputs,
+  self,
+  ...
+}:
 let
   darwinSystem = "aarch64-darwin";
   homeModules = config.nixed.home.commonModules ++ [
@@ -9,7 +14,7 @@ in
   flake.darwinConfigurations.M1 = inputs.nix-darwin.lib.darwinSystem {
     system = darwinSystem;
     specialArgs = {
-      inherit inputs;
+      inherit inputs self;
       inherit (config.nixed) fontPackages;
     };
     modules = [

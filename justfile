@@ -3,6 +3,30 @@
 fmt:
   nix --extra-experimental-features 'nix-command flakes' fmt
 
+# Check formatting, ShellCheck diagnostics, and Bash syntax conventions.
+shell-check:
+  #!/usr/bin/env bash
+  set -euo pipefail
+  git ls-files -z --cached --others --exclude-standard -- '*.sh' '*.bash' | {
+    files=()
+    while IFS= read -r -d '' script; do
+      if [[ -f "${script}" && ! -L "${script}" ]]; then
+        files+=("./${script}")
+      fi
+    done
+    if [[ -z ${files[0]:-} ]]; then
+      exit 0
+    fi
+    status=0
+    shfmt -i 0 -d "${files[@]}" || status=1
+    shellcheck --norc \
+      --enable=avoid-nullary-conditions,check-extra-masked-returns,check-set-e-suppressed,deprecate-which \
+      --enable=quote-safe-variables,require-double-brackets,require-variable-braces \
+      -- "${files[@]}" || status=1
+    ast-grep scan --rule tools/shell_style/rules.yml -- "${files[@]}" || status=1
+    exit "${status}"
+  }
+
 check-auth:
   AWS_REGION="${AWS_REGION:-us-west-2}" aws sts get-caller-identity
 

@@ -7,10 +7,15 @@
     {
       treefmt = {
         projectRootFile = "flake.nix";
+        # Rust formatting uses the active rustup toolchain outside the Nix sandbox.
+        flakeCheck = false;
 
         programs = {
           nixfmt.enable = true;
-          rustfmt.enable = true;
+          rustfmt = {
+            enable = true;
+            package = pkgs.rustup;
+          };
           clang-format.enable = true;
           biome = {
             enable = true;
@@ -22,7 +27,10 @@
               indentWidth = 2;
             };
           };
-          shfmt.enable = true;
+          shfmt = {
+            enable = true;
+            indent_size = 0;
+          };
           ruff-format.enable = true;
           taplo.enable = true;
           terraform = {

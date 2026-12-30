@@ -52,6 +52,8 @@
           jq
           zip
           shellcheck
+          shfmt
+          ast-grep
           python3
           bun
         ];
