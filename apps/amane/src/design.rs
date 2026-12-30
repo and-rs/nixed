@@ -5,7 +5,7 @@ pub const ICON_FONT: &str = "Phosphor-Bold";
 pub const ICON_SIZE: f32 = size::NORMAL * 96.0 / 72.0;
 pub const BORDER_WIDTH: f32 = 2.0;
 pub const BAR_HEIGHT: f32 = 32.0;
-pub const BAR_LEFT_INSET: f32 = spacing::EXTRA_SMALL;
+pub const BAR_LEFT_INSET: f32 = 6.0;
 pub const CLOCK_WIDTH_REFERENCE: &str = "Wed 31 May 23:59";
 
 pub mod workspace {
@@ -13,6 +13,8 @@ pub mod workspace {
 
     pub const CONTENT_HEIGHT: f32 = 24.0;
     pub const HEIGHT: f32 = CONTENT_HEIGHT;
+    pub const MINIMAP_MAX_WIDTH: f32 = 180.0;
+    pub const MINIMAP_HEIGHT: f32 = HEIGHT - BORDER_WIDTH * 4.0;
     pub const INSET: f32 = spacing::EXTRA_SMALL + BORDER_WIDTH;
     pub const RIGHT_INSET: f32 = spacing::TINY + BORDER_WIDTH;
 }
@@ -30,11 +32,7 @@ pub mod control_center {
 }
 
 pub mod system_info {
-    use super::{BAR_HEIGHT, spacing};
-
     pub const WIDTH: f32 = super::control_center::WIDTH;
-    pub const EDGE: f32 = spacing::EXTRA_SMALL;
-    pub const TOP: f32 = BAR_HEIGHT + EDGE;
     pub const TICK_WIDTH: f32 = 5.0;
     pub const TICK_GAP: f32 = 6.0;
     pub const TICK_HEIGHT: f32 = 22.0;
@@ -96,6 +94,7 @@ pub mod button {
     pub const HOVER_TINT: f32 = 0.06;
     pub const PRESSED_TINT: f32 = 0.12;
     pub const SELECTED_ALPHA: u8 = 40;
+    pub const BORDERLESS_GLOW_STOP: f32 = 0.7;
 }
 
 pub mod scroll {

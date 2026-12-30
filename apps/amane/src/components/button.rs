@@ -23,6 +23,7 @@ pub enum Variant {
     Default,
     Secondary,
     Ghost,
+    Borderless,
     Destructive,
 }
 
@@ -324,8 +325,12 @@ impl<'a> Button<'a> {
     fn appearance(&self, interaction: Interaction, progress: f32) -> Appearance {
         let amount = self.tint_amount(interaction);
         let (fill, foreground) = self.unselected_colors(amount);
-        let (unselected_border, selected_border) = self.border;
-        let border = blend_color(unselected_border, selected_border, progress);
+        let border = if matches!(self.variant, Variant::Borderless) {
+            Color::TRANSPARENT
+        } else {
+            let (unselected_border, selected_border) = self.border;
+            blend_color(unselected_border, selected_border, progress)
+        };
         if progress == 0.0 {
             return Appearance {
                 fill: fill.into(),
@@ -335,13 +340,13 @@ impl<'a> Button<'a> {
         }
         let accent = self.theme.accent;
         let alpha = design::button::SELECTED_ALPHA + (255.0 * amount).round() as u8;
-        let gradient = Gradient::linear(
-            0.0,
-            [
-                (0.0, blend_color(fill, faded(accent, alpha), progress)),
-                (1.0, blend_color(fill, faded(accent, 0), progress)),
-            ],
-        );
+        let start = blend_color(fill, faded(accent, alpha), progress);
+        let end = blend_color(fill, faded(accent, 0), progress);
+        let gradient = if matches!(self.variant, Variant::Borderless) {
+            Gradient::radial([(0.0, start), (design::button::BORDERLESS_GLOW_STOP, end)])
+        } else {
+            Gradient::linear(0.0, [(0.0, start), (1.0, end)])
+        };
         Appearance {
             fill: gradient.into(),
             foreground: Color::blend(foreground, accent, progress),
@@ -367,7 +372,7 @@ impl<'a> Button<'a> {
             _ if self.disabled => (theme.surface2, theme.surface4),
             Variant::Default => (theme.accent, theme.bg),
             Variant::Secondary => (theme.surface2, theme.fg),
-            Variant::Ghost => (Color::TRANSPARENT, theme.fg),
+            Variant::Ghost | Variant::Borderless => (Color::TRANSPARENT, theme.fg),
             Variant::Destructive => (theme.surface2, theme.destructive),
         };
         let fill = if amount > 0.0 {
@@ -446,6 +451,7 @@ mod tests {
             (Variant::Default, theme.accent, theme.bg),
             (Variant::Secondary, theme.surface2, theme.fg),
             (Variant::Ghost, Color::TRANSPARENT, theme.fg),
+            (Variant::Borderless, Color::TRANSPARENT, theme.fg),
             (Variant::Destructive, theme.surface2, theme.destructive),
         ] {
             let button = Button::new("colors", "Button", &theme).variant(variant);
@@ -545,6 +551,25 @@ mod tests {
             button.appearance(Interaction::default(), 0.5).border,
             faded(theme.accent, 128)
         );
+
+        let borderless = Button::new("borderless", "Button", &theme)
+            .variant(Variant::Borderless)
+            .border_colors(theme.surface2, theme.accent);
+        for progress in [0.0, 0.5, 1.0] {
+            let appearance = borderless.appearance(Interaction::default(), progress);
+            assert_eq!(appearance.border, Color::TRANSPARENT);
+            if progress > 0.0 {
+                let Fill::Gradient(Gradient::Radial { stops }) = appearance.fill else {
+                    panic!("expected radial glow for selected borderless button");
+                };
+                assert_eq!(stops.len(), 2);
+                assert_eq!(stops[0].0, 0.0);
+                assert_eq!(
+                    stops[1],
+                    (design::button::BORDERLESS_GLOW_STOP, faded(theme.accent, 0))
+                );
+            }
+        }
     }
 
     #[test]

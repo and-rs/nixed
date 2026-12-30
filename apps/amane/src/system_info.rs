@@ -3,12 +3,13 @@ mod readings;
 use std::{cell::RefCell, sync::Arc, thread};
 
 use amane::{
-    Button, Center, Color, Column, End, Full, Key, Keyboard, Layer, LayerWindow, Monitor, Padding,
-    Parent, Rectangle, Row, Service, Size, Start, Text, Widget, Zone, children,
+    Button, Center, Color, Column, End, Full, Horizontal, Key, Keyboard, Layer, LayerWindow,
+    Margin, Monitor, Parent, Rectangle, Row, Service, Size, Stack, Start, Text, Widget, Zone,
+    children,
 };
 
 use crate::{
-    components::{Button as UiButton, reveal::Reveals, scroll_area::scroll_area_faded},
+    components::{Button as UiButton, Variant, reveal::Reveals, scroll_area::scroll_area_faded},
     design::{self, padding, spacing, system_info as layout, typography},
     theme::{Theme, ThemeState},
 };
@@ -97,6 +98,7 @@ pub fn button(monitor: &str, theme: &Theme) -> Rectangle {
     let selected = SystemInfo::read().is_active(monitor);
     let monitor = monitor.to_owned();
     UiButton::icon_only(format!("system_info:{monitor}"), '\u{e2ae}', theme)
+        .variant(Variant::Borderless)
         .selected(selected)
         .on_click(move |button| {
             if button == Button::Left {
@@ -106,10 +108,36 @@ pub fn button(monitor: &str, theme: &Theme) -> Rectangle {
         .build()
 }
 
-pub fn view(monitor: &Monitor) -> LayerWindow {
-    let window = LayerWindow::new()
+pub fn backdrop(monitor: &Monitor) -> LayerWindow {
+    let visible = SystemInfo::read()
+        .open
+        .as_ref()
+        .is_some_and(|open| open.monitor == monitor.name);
+    LayerWindow::new()
         .width(Full)
         .height(Full)
+        .space(Zone::Ignore)
+        .layer(Layer::Top)
+        .namespace("amane_system_info_backdrop")
+        .visible(visible)
+        .child(
+            Rectangle::new()
+                .width(Parent)
+                .height(Parent)
+                .on_click(|_| SystemInfo::write().close()),
+        )
+}
+
+pub fn view(monitor: &Monitor) -> LayerWindow {
+    let width = layout::WIDTH.min(monitor.width as f32).max(0.0);
+    let window = LayerWindow::new()
+        .width(width)
+        .height(Full)
+        .anchor_horizontal(Horizontal::Left)
+        .margin(Margin {
+            top: design::BAR_HEIGHT as i32,
+            ..Margin::default()
+        })
         .layer(Layer::Overlay)
         .space(Zone::Ignore)
         .keyboard(Keyboard::Exclusive)
@@ -133,20 +161,7 @@ pub fn view(monitor: &Monitor) -> LayerWindow {
                 SystemInfo::write().close();
             }
         })
-        .child(
-            Rectangle::new()
-                .width(Parent)
-                .height(Parent)
-                .padding(Padding {
-                    top: layout::TOP,
-                    left: design::BAR_LEFT_INSET,
-                    right: layout::EDGE,
-                    bottom: layout::EDGE,
-                })
-                .align_child(Start, Start)
-                .on_click(|_| SystemInfo::write().close())
-                .child(frame.surface(theme, panel(monitor, &frame.content, theme))),
-        )
+        .child(frame.surface(theme, panel(monitor, width, &frame.content, theme)))
 }
 
 fn fixed_width(widget: &impl Widget) -> f32 {
@@ -201,30 +216,39 @@ fn tile(content: impl Widget + 'static, theme: &Theme, width: f32) -> Rectangle 
         .child(content)
 }
 
-fn panel(monitor: &Monitor, open: &Open, theme: &Theme) -> Rectangle {
-    let width =
-        layout::WIDTH.min((monitor.width as f32 - design::BAR_LEFT_INSET - layout::EDGE).max(0.0));
+fn panel(monitor: &Monitor, width: f32, open: &Open, theme: &Theme) -> Rectangle {
     let body_width = (width - padding::NORMAL * 2.0).max(0.0);
-    let body_budget =
-        (monitor.height as f32 - layout::TOP - layout::EDGE - padding::NORMAL * 2.0).max(0.0);
+    let body_height = (monitor.height as f32 - design::BAR_HEIGHT - padding::NORMAL * 2.0).max(0.0);
     let content = panel_content(&open.snapshot, theme, body_width);
-    let body_height = fixed_height(&content).min(body_budget);
     Rectangle::new()
-        .width(width)
-        .height(body_height + padding::NORMAL * 2.0)
-        .padding(padding::NORMAL)
-        .fill(theme.surface1)
-        .border(design::BORDER_WIDTH, theme.surface4)
-        .radius(theme.radius.normal)
-        .on_click(|_| {})
-        .child(scroll_area_faded(
-            "system_info",
-            open.id.to_string(),
-            content,
-            body_width,
-            body_height,
-            theme.surface1,
-        ))
+        .width(Parent)
+        .height(Parent)
+        .child(Stack::new(children![
+            Rectangle::new()
+                .width(Parent)
+                .height(Parent)
+                .fill(theme.surface1)
+                .padding(padding::NORMAL)
+                .align_child(Start, Start)
+                .child(scroll_area_faded(
+                    "system_info",
+                    open.id.to_string(),
+                    content,
+                    body_width,
+                    body_height,
+                    theme.surface1,
+                )),
+            Rectangle::new()
+                .width(Parent)
+                .height(Parent)
+                .align_child(End, Start)
+                .child(
+                    Rectangle::new()
+                        .width(design::BORDER_WIDTH)
+                        .height(Parent)
+                        .fill(theme.surface4),
+                ),
+        ]))
 }
 
 fn panel_content(snapshot: &Snapshot, theme: &Theme, width: f32) -> Column {

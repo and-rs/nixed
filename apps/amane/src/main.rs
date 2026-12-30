@@ -65,6 +65,7 @@ fn main() {
         .ipc("osd", osd::handle)
         .window_per_monitor(bar)
         .window_per_monitor(osd::view)
+        .window_per_monitor(system_info::backdrop)
         .window_per_monitor(system_info::view)
         .window_per_monitor(control_center::view)
         .window_per_monitor(notifications::popup)

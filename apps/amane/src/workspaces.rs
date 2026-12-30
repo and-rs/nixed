@@ -20,7 +20,11 @@ pub fn view(niri: &Niri, output: &str, theme: &Theme) -> Row {
     for workspace in niri.workspaces_on(output) {
         let mut map = Minimap::default();
         if workspace.is_active {
-            map = Minimap::layout(niri.windows_on(workspace.id), 180.0, 16.0);
+            map = Minimap::layout(
+                niri.windows_on(workspace.id),
+                design::workspace::MINIMAP_MAX_WIDTH,
+                design::workspace::MINIMAP_HEIGHT,
+            );
         }
         let occupied = niri.windows_on(workspace.id).next().is_some();
         let foreground = if workspace.is_active || workspace.is_urgent {
@@ -43,7 +47,7 @@ pub fn view(niri: &Niri, output: &str, theme: &Theme) -> Row {
                 .child(theme.text(workspace.idx.to_string()).color(foreground)),
         ];
         if map.width > 0.0 {
-            content.push(Box::new(map.view(theme, 16.0)));
+            content.push(Box::new(map.view(theme, design::workspace::MINIMAP_HEIGHT)));
         }
         let content = Row::new(content).gap(SPACING).align(Center);
         let id = workspace.id;
