@@ -6,6 +6,8 @@ mod tray;
 mod ui;
 mod wifi;
 
+pub(crate) use battery::summary as battery_summary;
+
 use std::cell::RefCell;
 
 use amane::{

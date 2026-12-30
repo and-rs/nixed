@@ -131,6 +131,15 @@ fn connect() -> io::Result<BufReader<UnixStream>> {
 }
 
 fn request(stream: &mut BufReader<UnixStream>, request: Request) -> io::Result<()> {
+    match reply(stream, request)? {
+        Response::Handled => Ok(()),
+        response => Err(io::Error::other(format!(
+            "unexpected niri reply: {response:?}"
+        ))),
+    }
+}
+
+fn reply(stream: &mut BufReader<UnixStream>, request: Request) -> io::Result<Response> {
     serde_json::to_writer(stream.get_mut(), &request)?;
     stream.get_mut().write_all(b"\n")?;
     let mut line = String::new();
@@ -140,12 +149,15 @@ fn request(stream: &mut BufReader<UnixStream>, request: Request) -> io::Result<(
             "niri disconnected",
         ));
     }
-    match serde_json::from_str::<Reply>(&line)? {
-        Ok(Response::Handled) => Ok(()),
-        Ok(response) => Err(io::Error::other(format!(
+    serde_json::from_str::<Reply>(&line)?.map_err(io::Error::other)
+}
+
+pub fn outputs() -> io::Result<Vec<niri_ipc::Output>> {
+    match reply(&mut connect()?, Request::Outputs)? {
+        Response::Outputs(outputs) => Ok(outputs.into_values().collect()),
+        response => Err(io::Error::other(format!(
             "unexpected niri reply: {response:?}"
         ))),
-        Err(error) => Err(io::Error::other(error)),
     }
 }
 

@@ -27,6 +27,7 @@
           success = palette.green;
           destructive = palette.red;
           font = fonts.ui;
+          mono_font = fonts.mono;
           # grain, soft_value, underwater
           transition_effect = "soft_value";
           transition_duration_ms = 150;

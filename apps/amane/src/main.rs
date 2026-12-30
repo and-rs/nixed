@@ -9,6 +9,7 @@ mod minimap;
 mod niri;
 mod notifications;
 mod osd;
+mod system_info;
 mod theme;
 mod window_title;
 mod workspaces;
@@ -64,6 +65,7 @@ fn main() {
         .ipc("osd", osd::handle)
         .window_per_monitor(bar)
         .window_per_monitor(osd::view)
+        .window_per_monitor(system_info::view)
         .window_per_monitor(control_center::view)
         .window_per_monitor(notifications::popup)
         .window_per_monitor(notifications::sidebar_backdrop)
@@ -91,13 +93,18 @@ fn bar(monitor: &Monitor) -> LayerWindow {
     let clock = Clock::read();
     let niri = Niri::read();
     let panel_padding = Padding {
-        left: 4.0,
+        left: design::BAR_LEFT_INSET,
         right: 12.0,
         top: 0.0,
         bottom: 0.0,
     };
     let gap = 12.0;
-    let workspaces = workspaces::view(&niri, &monitor.name, theme);
+    let left = Row::new(children![
+        system_info::button(&monitor.name, theme),
+        workspaces::view(&niri, &monitor.name, theme),
+    ])
+    .align(Center)
+    .gap(design::BAR_LEFT_INSET);
     let buttons = bar_buttons::view(&monitor.name, theme);
     let control = control_center::button(&monitor.name, theme);
     let clock = Rectangle::new()
@@ -105,7 +112,7 @@ fn bar(monitor: &Monitor) -> LayerWindow {
         .height(Parent)
         .align_child(Center, Center)
         .child(theme.body_text(&clock.0));
-    let fixed_width = [&workspaces as &dyn Widget, &buttons, &control, &clock]
+    let fixed_width = [&left as &dyn Widget, &buttons, &control, &clock]
         .into_iter()
         .map(|widget| match widget.width() {
             Size::Fixed(width) => width,
@@ -124,7 +131,7 @@ fn bar(monitor: &Monitor) -> LayerWindow {
             .padding(panel_padding)
             .child(
                 Row::new(children![
-                    workspaces,
+                    left,
                     window_title::view(&niri, &monitor.name, theme, title_budget),
                     buttons,
                     control,

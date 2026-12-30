@@ -5,6 +5,7 @@ pub const ICON_FONT: &str = "Phosphor-Bold";
 pub const ICON_SIZE: f32 = size::NORMAL * 96.0 / 72.0;
 pub const BORDER_WIDTH: f32 = 2.0;
 pub const BAR_HEIGHT: f32 = 32.0;
+pub const BAR_LEFT_INSET: f32 = spacing::EXTRA_SMALL;
 pub const CLOCK_WIDTH_REFERENCE: &str = "Wed 31 May 23:59";
 
 pub mod workspace {
@@ -26,6 +27,18 @@ pub mod control_center {
     pub const TOP: f32 = BAR_HEIGHT + spacing::SMALL;
     pub const TAB_HEIGHT: f32 = BAR_HEIGHT;
     pub const ROW_HEIGHT: f32 = super::button::HEIGHT;
+}
+
+pub mod system_info {
+    use super::{BAR_HEIGHT, spacing};
+
+    pub const WIDTH: f32 = super::control_center::WIDTH;
+    pub const EDGE: f32 = spacing::EXTRA_SMALL;
+    pub const TOP: f32 = BAR_HEIGHT + EDGE;
+    pub const TICK_WIDTH: f32 = 5.0;
+    pub const TICK_GAP: f32 = 6.0;
+    pub const TICK_HEIGHT: f32 = 22.0;
+    pub const SWATCH_HEIGHT: f32 = 14.0;
 }
 
 pub mod typography {
@@ -87,6 +100,7 @@ pub mod button {
 
 pub mod scroll {
     pub const STEP: f32 = super::button::HEIGHT;
+    pub const FADE_HEIGHT: f32 = 24.0;
     pub const DURATION: super::Duration = super::Duration::from_millis(160);
 }
 

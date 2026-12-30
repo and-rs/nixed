@@ -43,6 +43,7 @@ let
   binary = craneLib.buildPackage (
     commonArgs
     // {
+      AMANE_PCI_IDS = "${pkgs.hwdata}/share/hwdata/pci.ids";
       cargoArtifacts = craneLib.buildDepsOnly commonArgs;
       # A test child can briefly inherit the thumbnail cache lock.
       cargoTestExtraArgs = "-- --test-threads=1";
@@ -73,6 +74,7 @@ in
           --prefix LD_LIBRARY_PATH : ${lib.makeLibraryPath runtimeLibraries} \
           --prefix PATH : ${
             lib.makeBinPath [
+              pkgs.iproute2
               pkgs.wireplumber
               pkgs.brightnessctl
             ]

@@ -11,7 +11,7 @@ use crate::{
 };
 
 impl Details {
-    fn status(&self) -> String {
+    pub(super) fn status(&self) -> String {
         let state = match self.state {
             1 => "Charging",
             2 => "On battery",

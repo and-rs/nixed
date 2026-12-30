@@ -35,6 +35,8 @@ pub struct Theme {
     #[serde(deserialize_with = "color")]
     pub surface4: Color,
     pub font: String,
+    #[serde(default)]
+    pub mono_font: Option<String>,
     pub radius: Radius,
     #[serde(default)]
     pub transition_effect: TransitionEffect,
@@ -201,6 +203,7 @@ pub(crate) fn test_theme() -> Theme {
         surface3: Color::rgb(90, 90, 90),
         surface4: Color::rgb(180, 180, 180),
         font: "sans-serif".into(),
+        mono_font: None,
         transition_effect: TransitionEffect::default(),
         transition_duration_ms: default_transition_duration_ms(),
         transition_opacity: default_transition_opacity(),

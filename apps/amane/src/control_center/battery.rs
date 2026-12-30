@@ -169,6 +169,24 @@ pub(super) fn indicator(theme: &Theme) -> Option<Row> {
         .map(|battery| indicator::view(battery, theme, status.charge_opacity.value()))
 }
 
+pub(crate) struct BatterySummary {
+    pub level: f32,
+    pub charging: bool,
+    pub status: String,
+}
+
+pub(crate) fn summary() -> Option<BatterySummary> {
+    let status = Status::read();
+    let Reading::Ready { battery, details } = &status.reading else {
+        return None;
+    };
+    Some(BatterySummary {
+        level: battery.level,
+        charging: battery.charging,
+        status: details.status(),
+    })
+}
+
 fn health(full: f64, design: f64) -> Option<f64> {
     if full.is_finite() && full > 0.0 && design.is_finite() && design > 0.0 {
         return Some((full / design * 100.0).clamp(0.0, 100.0));

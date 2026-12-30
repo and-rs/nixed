@@ -1,7 +1,7 @@
 //! Shared scrolling for intrinsically sized lists.
 use std::{collections::HashMap, time::Instant};
 
-use amane::{Padding, Rectangle, Service, Size, Start, Widget};
+use amane::{Color, End, Gradient, Padding, Rectangle, Service, Size, Stack, Start, Widget};
 
 use crate::design::scroll as design;
 
@@ -120,6 +120,31 @@ pub fn scroll_area(
         (width, height),
         content_height,
         Vec::new(),
+        None,
+        Motion::scroll,
+        |_| child,
+    )
+}
+
+/// Like `scroll_area`, with subtle top/bottom edge fades in `fade` when more content is off-screen.
+pub fn scroll_area_faded(
+    id: &'static str,
+    context: impl Into<String>,
+    child: impl Widget + 'static,
+    width: f32,
+    height: f32,
+    fade: Color,
+) -> Rectangle {
+    let Size::Fixed(content_height) = child.height() else {
+        unreachable!("scroll content must have an intrinsic height");
+    };
+    viewport(
+        id,
+        context,
+        (width, height),
+        content_height,
+        Vec::new(),
+        Some(fade),
         Motion::scroll,
         |_| child,
     )
@@ -141,17 +166,30 @@ pub fn anchored_scroll_area<W: Widget + 'static>(
         (width, height),
         content_height,
         rows,
+        None,
         Motion::scroll_directly,
         build,
     )
 }
 
+fn edge_fades(offset: f32, maximum: f32, fade_height: f32) -> (f32, f32) {
+    if fade_height <= 0.0 || maximum <= 0.0 {
+        return (0.0, 0.0);
+    }
+    (
+        (offset / fade_height).clamp(0.0, 1.0),
+        ((maximum - offset) / fade_height).clamp(0.0, 1.0),
+    )
+}
+
+#[allow(clippy::too_many_arguments)]
 fn viewport<W: Widget + 'static>(
     id: &'static str,
     context: impl Into<String>,
     (width, height): (f32, f32),
     content_height: f32,
     rows: Vec<(u32, f32)>,
+    fade: Option<Color>,
     scroll_by: fn(&mut Motion, f32, f32, Instant),
     build: impl FnOnce(f32) -> W,
 ) -> Rectangle {
@@ -185,7 +223,7 @@ fn viewport<W: Widget + 'static>(
         amane::request_frame();
     }
     let child = build(offset);
-    let surface = Rectangle::new()
+    let clipped = Rectangle::new()
         .width(width)
         .height(height)
         .clip()
@@ -198,6 +236,46 @@ fn viewport<W: Widget + 'static>(
             left: 0.0,
         })
         .child(child);
+    let surface = if let Some(fade) = fade {
+        let fade_height = design::FADE_HEIGHT.min(height / 2.0);
+        let (top_opacity, bottom_opacity) = edge_fades(offset, maximum, fade_height);
+        if top_opacity > 0.0 || bottom_opacity > 0.0 {
+            let transparent = Color::rgba(fade.red(), fade.green(), fade.blue(), 0);
+            let mut layers: Vec<Box<dyn Widget>> = vec![Box::new(clipped)];
+            if top_opacity > 0.0 {
+                layers.push(Box::new(
+                    Rectangle::new()
+                        .width(width)
+                        .height(fade_height)
+                        .opacity(top_opacity)
+                        .fill(Gradient::linear(180.0, [(0.0, fade), (1.0, transparent)])),
+                ));
+            }
+            if bottom_opacity > 0.0 {
+                layers.push(Box::new(
+                    Rectangle::new()
+                        .width(width)
+                        .height(height)
+                        .align_child(Start, End)
+                        .child(
+                            Rectangle::new()
+                                .width(width)
+                                .height(fade_height)
+                                .opacity(bottom_opacity)
+                                .fill(Gradient::linear(0.0, [(0.0, fade), (1.0, transparent)])),
+                        ),
+                ));
+            }
+            Rectangle::new()
+                .width(width)
+                .height(height)
+                .child(Stack::new(layers).width(width).height(height))
+        } else {
+            clipped
+        }
+    } else {
+        clipped
+    };
     if !interactive {
         return surface;
     }
@@ -299,6 +377,16 @@ mod tests {
         assert_eq!(motion.target, 0.0);
         motion.advance(now + design::DURATION * 2);
         assert_eq!(motion.position, 0.0);
+    }
+
+    #[test]
+    fn edge_fades_appear_only_on_overflowing_sides() {
+        assert_eq!(edge_fades(0.0, 0.0, 24.0), (0.0, 0.0));
+        assert_eq!(edge_fades(0.0, 100.0, 24.0), (0.0, 1.0));
+        assert_eq!(edge_fades(12.0, 100.0, 24.0), (0.5, 1.0));
+        assert_eq!(edge_fades(50.0, 100.0, 24.0), (1.0, 1.0));
+        assert_eq!(edge_fades(88.0, 100.0, 24.0), (1.0, 0.5));
+        assert_eq!(edge_fades(100.0, 100.0, 24.0), (1.0, 0.0));
     }
 
     #[test]
