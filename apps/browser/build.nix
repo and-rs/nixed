@@ -4,9 +4,13 @@
   fetchurl,
   biome,
   bun,
+  imagemagick,
   typescript,
+  callPackage,
 }:
 let
+  phosphorIcons = callPackage ../../modules/packages/_phosphor_icons.nix { };
+  iconFont = "${phosphorIcons}/share/fonts/truetype/phosphor-icons/Phosphor.ttf";
   npmTarball =
     name: version: hash:
     fetchurl {
@@ -38,6 +42,7 @@ stdenvNoCC.mkDerivation {
   nativeBuildInputs = [
     biome
     bun
+    imagemagick
     typescript
   ];
   buildPhase = ''
@@ -69,6 +74,7 @@ stdenvNoCC.mkDerivation {
       find "build/browser/$extension/src" -name '*.ts' -delete
     done
     tsc -p tsconfig.json --outDir build/browser
+    bun render_icon.ts "${iconFont}" build/browser
     runHook postBuild
   '';
   doCheck = true;

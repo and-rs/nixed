@@ -46,11 +46,11 @@ test("only the toolbar action and necessary permissions remain", () => {
     permissions: string[];
     commands: { _execute_action: { suggested_key: Record<string, string> } };
     key: string;
-    action: { default_popup: string; default_icon?: unknown };
+    action: { default_popup: string; default_icon: Record<string, string> };
     background?: unknown;
     options_ui?: unknown;
     content_scripts?: unknown;
-    icons?: unknown;
+    icons: Record<string, string>;
   };
   assert.deepEqual(manifest.permissions, ["tabs", "bookmarks", "favicon"]);
   assert.deepEqual(Object.keys(manifest.commands), ["_execute_action"]);
@@ -74,10 +74,14 @@ test("only the toolbar action and necessary permissions remain", () => {
     "source manifest preserves the installed extension identity",
   );
   assert.ok(existsSync(join(root, manifest.action.default_popup)));
-  assert.equal(manifest.icons, undefined);
-  assert.equal(manifest.action.default_icon, undefined);
-  for (const size of [16, 48, 128]) {
-    assert.ok(!existsSync(join(root, `img/icon-${size}.png`)));
+  assert.deepEqual(manifest.action.default_icon, {
+    16: manifest.icons[16],
+    32: manifest.icons[32],
+  });
+  for (const size of [16, 32, 48, 128]) {
+    const path = manifest.icons[size];
+    assert.ok(path, `missing ${size}px icon from manifest`);
+    assert.ok(existsSync(join(root, path)));
   }
 });
 

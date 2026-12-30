@@ -233,6 +233,10 @@ test("extension deployment is stable, private, and idempotent", (t) => {
   );
   mkdirSync(join(source, "js"));
   writeFileSync(join(source, "js", "logic.js"), "// source");
+  const icon = "icons/icon_48.png";
+  const iconBytes = readFileSync(join(import.meta.dirname, "src", icon));
+  mkdirSync(join(source, "icons"));
+  writeFileSync(join(source, icon), iconBytes);
   const rules = validate(fixture());
   deployExtension(rules, source, output);
   const contents = () => ({
@@ -251,6 +255,8 @@ test("extension deployment is stable, private, and idempotent", (t) => {
   assert.equal(statSync(output).mode & 0o777, 0o700);
   assert.equal(statSync(join(output, "config.js")).mode & 0o777, 0o600);
   assert.equal(before.logic, "// source");
+  assert.equal(manifest.icons[48], icon);
+  assert.deepEqual(readFileSync(join(output, icon)), iconBytes);
   assert.equal(before.rules, JSON.stringify(browserRules(rules)));
   assert.match(before.config, /"multi":"https:\/\/www\.reddit\.com\/r\//);
 });
