@@ -13,33 +13,15 @@ gc:
 # --- nixos ---
 
 nixos-switch:
-  #!/usr/bin/env bash
-  set -euo pipefail
-  args=()
-  if [[ -e /etc/nix/nixed-netrc ]]; then
-    args+=(--option netrc-file /etc/nix/nixed-netrc)
-  fi
-  sudo nixos-rebuild switch --flake .#default "${args[@]}"
+  nh os switch . --hostname default
 
 nixos-boot:
-  #!/usr/bin/env bash
-  set -euo pipefail
-  args=()
-  if [[ -e /etc/nix/nixed-netrc ]]; then
-    args+=(--option netrc-file /etc/nix/nixed-netrc)
-  fi
-  sudo nixos-rebuild boot --flake .#default "${args[@]}"
+  nh os boot . --hostname default
 
 # --- darwin ---
 
 darwin-switch:
-  #!/usr/bin/env bash
-  set -euo pipefail
-  args=()
-  if [[ -e /etc/nix/nixed-netrc ]]; then
-    args+=(--option netrc-file /etc/nix/nixed-netrc)
-  fi
-  sudo darwin-rebuild switch --flake .#M1 "${args[@]}"
+  nh darwin switch . --hostname M1
 
 # --- amadeus ---
 
