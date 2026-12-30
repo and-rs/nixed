@@ -31,6 +31,23 @@
             enable = true;
             indent_size = 0;
           };
+          shellcheck = {
+            enable = true;
+            priority = 1;
+            includes = [
+              "*.sh"
+              "*.bash"
+            ];
+            extra-checks = [
+              "avoid-nullary-conditions"
+              "check-extra-masked-returns"
+              "check-set-e-suppressed"
+              "deprecate-which"
+              "quote-safe-variables"
+              "require-double-brackets"
+              "require-variable-braces"
+            ];
+          };
           ruff-format.enable = true;
           taplo.enable = true;
           terraform = {
@@ -57,6 +74,23 @@
             "assets/ascii/**"
             "assets/wallpapers/**"
           ];
+
+          formatter.shellcheck.options = lib.mkBefore [ "--norc" ];
+
+          formatter.ast-grep = {
+            command = lib.getExe pkgs.ast-grep;
+            options = [
+              "scan"
+              "--rule"
+              "${../../tools/shell_style/rules.yml}"
+              "--"
+            ];
+            includes = [
+              "*.sh"
+              "*.bash"
+            ];
+            priority = 1;
+          };
 
           formatter.nufmt = {
             command = lib.getExe pkgs.nufmt;

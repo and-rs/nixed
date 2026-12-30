@@ -15,7 +15,7 @@
 
 ## Bash style
 
-- Follow the [Google Shell Style Guide](https://google.github.io/styleguide/shellguide.html). Run `just shell-check` on standalone `.sh` and `.bash` files. It checks the working tree, including new non-ignored files. Use `just fmt` to format. `#!/usr/bin/env bash` is allowed for Nix portability; `eval`, `alias`, and `unalias` are banned in scripts.
+- Follow the [Google Shell Style Guide](https://google.github.io/styleguide/shellguide.html). Run `just fmt` to format and check standalone `.sh` and `.bash` files (`shfmt`, ShellCheck, and ast-grep via `treefmt`). `#!/usr/bin/env bash` is allowed for Nix portability; `eval`, `alias`, and `unalias` are banned in scripts.
 - Use tabs for Bash indentation as an exception to Google's two-space rule. shfmt enforces this formatting.
 - ast-grep enforces syntax and common structural rules in `tools/shell_style/rules.yml`; ShellCheck handles quoting, expansions, and detectable status-handling mistakes. Document the reason for any narrow lint exception.
 - Review what tools cannot judge reliably: whether Bash is still the right language (especially beyond 100 lines), 80-column wrapping with exceptions for indivisible literals, helpful file and function comments, local state and top-level constants, appropriate builtins, stderr for diagnostics, and meaningful handling of command failures. Source libraries from non-executable `.sh` files; never give scripts setuid or setgid permissions.
