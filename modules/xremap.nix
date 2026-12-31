@@ -51,6 +51,7 @@ let
           "imv"
           "com.mitchellh.ghostty"
           "com.mitchellh.ghostty-debug"
+          "steam_app_5037200"
           "steam_app_813780"
           "org.pwmt.zathura"
           "Alacritty"
