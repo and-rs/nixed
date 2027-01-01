@@ -132,13 +132,16 @@ let
           pkg-config
         ];
 
-        buildInputs = with pkgs; [
-          libevent
-          libpng
-          ncurses
-          utf8proc
-          zlib
-        ];
+        buildInputs =
+          with pkgs;
+          [
+            libevent
+            libpng
+            ncurses
+            utf8proc
+            zlib
+          ]
+          ++ lib.optional stdenv.hostPlatform.isDarwin jemalloc;
 
         preConfigure = ''
           sh tools/autogen-in-tree.sh

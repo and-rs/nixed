@@ -13,7 +13,9 @@
       ...
     }:
     let
-      modifier = if isLinux then "alt" else "super";
+      # Alacritty sends Alt for these Cmd shortcuts through Dainemo.
+      terminalBinding =
+        prefix: key: [ "${prefix}alt+${key}" ] ++ lib.optional (!isLinux) "${prefix}super+${key}";
       underscore = builtins.replaceStrings [ "-" ] [ "_" ];
 
       pluginDeps =
@@ -55,11 +57,11 @@
           keybinds = {
             leader = "ctrl+y";
             "app.exit" = "none";
-            "command.palette.show" = "${modifier}+p";
+            "command.palette.show" = terminalBinding "" "p";
 
             "prompt.editor" = "ctrl+o";
             "open.menu" = "none";
-            "agent.cycle" = "${modifier}+m";
+            "agent.cycle" = terminalBinding "" "m";
 
             "diff.page.up" = "none";
             "diff.page.down" = "none";
@@ -69,8 +71,8 @@
             "agent.cycle.reverse" = "none";
             "session.messages_last_user" = "none";
 
-            "session.half.page.up" = "ctrl+${modifier}+u";
-            "session.half.page.down" = "ctrl+${modifier}+d";
+            "session.half.page.up" = terminalBinding "ctrl+" "u";
+            "session.half.page.down" = terminalBinding "ctrl+" "d";
             "session.last" = "ctrl+g";
             "session.list" = "ctrl+s";
 

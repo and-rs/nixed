@@ -8,7 +8,7 @@ let
     uiSize = 10;
     mono = "Rec Mono Linear";
     monoSize = 10;
-    terminal = "OCR-X Terminal";
+    terminal = "Wumpus Mono Pro";
     terminalBoldStyle = "Medium";
     terminalSize = 12;
   };

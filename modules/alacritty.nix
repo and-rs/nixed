@@ -46,6 +46,7 @@
       ];
       darwinBindings = [
         (send "M" "Super" "${escape}m")
+        (send "P" "Super" "${escape}p")
         (send "U" "Super|Control" "${escape}${ctrlU}")
         (send "D" "Super|Control" "${escape}${ctrlD}")
       ];
@@ -90,7 +91,7 @@
           };
         }
         // lib.optionalAttrs isDarwin {
-          decorations = "Buttonless";
+          decorations = "None";
           option_as_alt = "Both";
         };
         keyboard.bindings =
