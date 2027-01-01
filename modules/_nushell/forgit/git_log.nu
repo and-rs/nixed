@@ -1,5 +1,5 @@
 # git log viewer with fzf
-export def glo [...args: string] {
+export def --wrapped "main lo" [...args: string] {
 	cd (_forgit_repo_root)
 
 	let log_format = "%C(auto)%h%d %s %C(blue)%C(italic)%cr%Creset%x1f%H"

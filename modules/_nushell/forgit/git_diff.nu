@@ -2,12 +2,12 @@ use git_status.nu status-entries
 use ../nushelter/clip.nu clip-copy
 
 # Review unstaged changes, including untracked files.
-export def gd [] {
+export def "main d" [] {
 	review-diff
 }
 
 # Review staged changes.
-export def gds [] {
+export def "main ds" [] {
 	review-diff --staged
 }
 

@@ -131,9 +131,6 @@ source completions/just_completions.nu
 # OpenCode helpers
 use nushelter/ai.nu *
 
-# Forgit & git completions 8ms
-use forgit *
-
 source ~/.config/nushell/zoxide.nu
 
 alias "cd" = z

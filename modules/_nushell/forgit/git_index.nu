@@ -1,6 +1,6 @@
 use git_status.nu status-entries
 
-export def ga [...files: string] {
+export def --wrapped "main a" [...files: string] {
 	let root = (_forgit_repo_root)
 
 	if ($files | is-not-empty) {
@@ -18,7 +18,7 @@ export def ga [...files: string] {
 	git status -s
 }
 
-export def grs [...files: string] {
+export def --wrapped "main rs" [...files: string] {
 	let root = (_forgit_repo_root)
 
 	if ($files | is-not-empty) {

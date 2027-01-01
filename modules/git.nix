@@ -29,12 +29,27 @@
             zero-style                    = white
       '';
 
+      forgit = "!${pkgs.nushell}/bin/nu --no-config-file ${./_nushell}/forgit/mod.nu";
+
       gitConfig = pkgs.writeText "gitconfig" ''
         [init]
         	defaultBranch = "main"
 
         [core]
           pager = delta
+
+        [alias]
+          c = commit
+          l = log --oneline -n 10
+          s = status
+          ss = diff --cached --name-only
+          a = ${forgit} a
+          rs = ${forgit} rs
+          d = ${forgit} d
+          ds = ${forgit} ds
+          lo = ${forgit} lo
+          b-prune = ${forgit} b-prune
+          ig = ${forgit} ig
 
         [interactive]
           diffFilter = delta --color-only
@@ -69,6 +84,7 @@
             path = ~/.gitconfig_work
       '';
       gitIgnore = pkgs.writeText "git_ignore" ''
+        .DS_Store
         .env
         local_scripts/
       '';

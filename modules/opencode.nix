@@ -329,7 +329,7 @@
         )
       ) palettes;
 
-      opencodeLauncher = pkgs.writeShellScript "opencode" ''
+      opencodeLauncher = pkgs.writeShellScriptBin "opencode" ''
         if [[ -r /etc/os-release ]]; then
             . /etc/os-release
             if [[ ''${ID:-} == nixos ]] && command -v wl-paste >/dev/null; then
@@ -344,7 +344,7 @@
       '';
     in
     {
-      homeFiles.".local/bin/opencode" = opencodeLauncher;
+      packages = [ opencodeLauncher ];
 
       xdgConfig = {
         "opencode/AGENTS.md" = ../apps/opencode/AGENTS.md;

@@ -17,50 +17,6 @@ alias rm = rm -i --trash
 
 alias g = git
 
-alias gc = git commit
-
-alias gl = git log --oneline -n 10
-
-alias gs = git status
-
-alias gss = git diff --cached --name-only
-
-def gb-prune [] {
-	let branches = (
-    git branch --merged main | lines | each {|r|
-      (
-        if ($in | str starts-with "  ") {
-          $r | str trim
-        } else { return }
-      )
-    }
-  )
-
-	if ($branches | is-empty) {
-		print $"(ansi cyan)No branches to delete."
-
-		return
-	}
-
-	print $"(ansi red)Branches to delete merged to main:\n"
-
-	print $branches
-
-	print
-
-	let answer = (input $"(ansi cyan)prune branches? (ansi reset)[y]es / [n]o: ")
-
-	if $answer in ["" "y" "yes"] {
-		git branch -d ...($branches)
-
-		return
-	}
-}
-
-def gig [] {
-	gh repo gitignore list | fzf --tmux | gh repo gitignore view ($in) | save -f .gitignore
-}
-
 alias yz = yazi
 
 alias nv = neovide --neovim-bin $"(echo $env.EDITOR)" --chdir .
@@ -95,6 +51,7 @@ def ls [
     --mime-type=$mime_type
     --full-paths=$full_paths
     ...$patterns
+    | where {|entry| ($entry.name | path basename) != ".DS_Store" }
   )
 
 	if ($results | is-empty) {
