@@ -16,19 +16,15 @@ const locationGlyph = "π";
 const contextGlyph = "Δ";
 const idleGlyph = "Ω";
 
-const sparkFrames = [
-  "⠀⠈⠀⠀",
-  "⠀⠐⠀⠀",
-  "⠀⠰⠆⠀",
-  "⠀⡣⢪⠀",
-  "⡡⠑⢄⢊",
-  "⠠⠑⢄⠂",
-  "⠀⠑⢄⠀",
-  "⠀⠐⠄⠀",
-  "⠀⠀⠄⠀",
-] as const;
-const spinnerWidth = stringWidth(sparkFrames[0]);
-const spinnerInterval = 90;
+const spinnerWidth = 4;
+const spinnerMinInterval = 30;
+const spinnerMaxInterval = 65;
+const spinnerPatterns = Array.from({ length: 256 }, (_, mask) => mask)
+  .filter((mask) => {
+    const dots = mask.toString(2).replaceAll("0", "").length;
+    return dots >= 2 && dots <= 5;
+  })
+  .map((mask) => String.fromCodePoint(0x2800 + mask));
 const titleWidthReserve = 24;
 const pathWidthLimit = 24;
 const branchWidthLimit = 12;
@@ -36,13 +32,30 @@ const branchScrollInterval = 200;
 const locationMinWidth = 70;
 
 function TurnSpinner() {
-  const [frame, setFrame] = createSignal(0);
-  const timer = setInterval(() => {
-    setFrame((current) => (current + 1) % sparkFrames.length);
-  }, spinnerInterval);
-  onCleanup(() => clearInterval(timer));
+  const cells = Array.from({ length: spinnerWidth }, () => {
+    const patternCount = spinnerPatterns.length;
+    const [pattern, setPattern] = createSignal(
+      Math.floor(Math.random() * patternCount),
+    );
+    const schedule = () => {
+      const delay =
+        spinnerMinInterval +
+        Math.floor(
+          Math.random() * (spinnerMaxInterval - spinnerMinInterval + 1),
+        );
+      return setTimeout(() => {
+        // A nonzero offset guarantees a visible change on each tick.
+        const offset = 1 + Math.floor(Math.random() * (patternCount - 1));
+        timer = schedule();
+        setPattern((current) => (current + offset) % patternCount);
+      }, delay);
+    };
+    let timer = schedule();
+    onCleanup(() => clearTimeout(timer));
+    return () => spinnerPatterns[pattern()];
+  });
 
-  return <>{sparkFrames[frame()]}</>;
+  return <>{cells.map((cell) => cell()).join("")}</>;
 }
 
 function formatTokens(tokens: number): string {

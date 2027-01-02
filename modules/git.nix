@@ -39,6 +39,7 @@
           pager = delta
 
         [alias]
+          aliases = !git --no-pager config --get-regexp '^alias[.]'
           c = commit
           l = log --oneline -n 10
           s = status
